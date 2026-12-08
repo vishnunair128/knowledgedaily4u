@@ -116,7 +116,12 @@ let tab="p",cur={};
 
 function calc(){const b=10*S.wt+6.25*S.ht-5*S.age+(S.sex==="m"?5:-161),tdee=Math.round(b*S.act),floor=S.sex==="m"?1500:1200;
 const dd=S.goal==="maintain"?0:Math.round(S.pace*1100)*(S.goal==="gain"?-1:1);let k=tdee-dd,hit=false;if(k<floor){k=floor;hit=true}
-const pk=S.style==="hp"?2:S.style==="lc"?1.8:1.6,ff=S.style==="lc"?.35:.27,p=Math.round(pk*S.wt),f=Math.round(k*ff/9),c=Math.max(0,Math.round((k-p*4-f*9)/4));
+const proteinPerKg=S.style==="hp"?2:S.style==="lc"?1.8:1.6;
+const fatShare=S.style==="lc"?.35:.27;
+const f=Math.round(k*fatShare/9);
+const availableCalories=k-f*9;
+const p=Math.min(Math.round(proteinPerKg*S.wt),Math.floor(availableCalories/4));
+const c=Math.floor((availableCalories-p*4)/4);
 return{tdee,bmr:Math.round(b),k,hit,floor,def:tdee-k,p,c,f}}
 function tween(el,to){const from=+el.dataset.v||0;el.dataset.v=to;const t0=performance.now();
 (function s(t){const x=Math.min(1,(t-t0)/500),e=1-Math.pow(1-x,3);el.textContent=Math.round(from+(to-from)*e).toLocaleString();if(x<1)requestAnimationFrame(s)})(t0)}
@@ -148,17 +153,56 @@ Object.keys(SEG).forEach(k=>[...$("seg_"+k).children].forEach(b=>b.classList.tog
 cur=calc();const d=cur;
 tween($("kc"),d.k);tween($("gp"),d.p);tween($("gc"),d.c);tween($("gf"),d.f);
 arc("ap",0,d.p*4/d.k);arc("ac",d.p*4/d.k,d.c*4/d.k);arc("af",(d.p*4+d.c*4)/d.k,d.f*9/d.k);
-$("sub").innerHTML="<b>Your TDEE: "+d.tdee.toLocaleString()+" kcal a day.</b> This is everything you burn, including activity. Resting BMR: "+d.bmr.toLocaleString()+" kcal. "+(S.goal==="maintain"?"Eating at your TDEE keeps your weight steady.":"This plan is "+Math.abs(d.def)+" kcal "+(d.def>=0?"below":"above")+" your TDEE.");
+$("sub").innerHTML="<b>Your TDEE: "+d.tdee.toLocaleString()+" kcal a day.</b> This is everything you burn, including activity. Resting BMR: "+d.bmr.toLocaleString()+" kcal. "+(d.def===0?"Your target matches your estimated TDEE.":"This plan is "+Math.abs(d.def)+" kcal "+(d.def>0?"below":"above")+" your TDEE.");
 $("fl").innerHTML=d.hit?'<div class="warn">We held your target at '+d.floor+' kcal, the lowest level generally considered safe without a doctor. Slow your pace or add activity.</div>':"";
 timeline(d);renderDay();macroTab();renderMove();renderHealth();renderPlan();save()}
 
-function timeline(d){const g=S.goal,lose=g==="gain"?S.gw-S.wt:S.wt-S.gw,ms=$("ms");if(g==="maintain"){$("tl").textContent="Maintenance mode: eat around your TDEE to hold your current weight.";["line","area"].forEach(i=>$(i).setAttribute("d",""));$("d0").setAttribute("cx",-20);$("d1").setAttribute("cx",-20);ms.innerHTML="";return}
-if(lose<=0){$("tl").textContent="Set a goal weight "+(g==="gain"?"above":"below")+" your current weight to see your timeline.";["line","area"].forEach(i=>$(i).setAttribute("d",""));$("d0").setAttribute("cx",-20);$("d1").setAttribute("cx",-20);ms.innerHTML="";return}
-const pace=Math.abs(d.def)/1100,wk=Math.ceil(lose/pace),dt=new Date(Date.now()+wk*6048e5).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
-const up=g==="gain",pd=up?"M12,86 C110,80 190,30 288,14":"M12,14 C110,20 190,70 288,86";$("line").setAttribute("d",pd);$("area").setAttribute("d",pd+" L288,100 L12,100Z");
-$("d0").setAttribute("cx",12);$("d0").setAttribute("cy",up?86:14);$("d1").setAttribute("cx",288);$("d1").setAttribute("cy",up?14:86);
-$("tl").textContent=fK(lose)+" to "+(g==="gain"?"gain":"lose")+". At about "+fP(pace)+" a week, that is roughly "+wk+" weeks, around "+dt+".";
-ms.innerHTML=[.25,.5,.75,1].map(q=>"<span>Week "+Math.ceil(wk*q)+": "+fK(S.wt+(g==="gain"?lose:-lose)*q)+"</span>").join("")}
+function timeline(d) {
+  const goal = S.goal;
+  const gaining = goal === "gain";
+  const weightChange = gaining ? S.gw - S.wt : S.wt - S.gw;
+  const calorieChange = gaining ? -d.def : d.def;
+  const milestones = $("ms");
+  const description = $("tl");
+  let message = "";
+  if (goal === "maintain") {
+    message = d.def === 0
+      ? "Maintenance mode: eat around your TDEE to hold your current weight."
+      : "Your calorie target is above your estimated TDEE, so a maintenance timeline isn’t available.";
+  } else if (weightChange <= 0) {
+    message = "Set a goal weight " + (gaining ? "above" : "below") + " your current weight to see your timeline.";
+  } else if (calorieChange <= 0) {
+    message = "Your calorie target does not support this weight goal, so there’s no timeline to show.";
+  }
+
+  if (message) {
+    description.textContent = message;
+    ["line", "area"].forEach(id => $(id).setAttribute("d", ""));
+    $("d0").setAttribute("cx", -20);
+    $("d1").setAttribute("cx", -20);
+    milestones.innerHTML = "";
+    return;
+  }
+
+  const pace = calorieChange / 1100;
+  const weeks = Math.ceil(weightChange / pace);
+  const date = new Date();
+  date.setDate(date.getDate() + weeks * 7);
+  const dateLabel = date.toLocaleDateString("en-IN", {day:"numeric",month:"short",year:"numeric"});
+  const path = gaining ? "M12,86 C110,80 190,30 288,14" : "M12,14 C110,20 190,70 288,86";
+  $("line").setAttribute("d", path);
+  $("area").setAttribute("d", path + " L288,100 L12,100Z");
+  $("d0").setAttribute("cx", 12);
+  $("d0").setAttribute("cy", gaining ? 86 : 14);
+  $("d1").setAttribute("cx", 288);
+  $("d1").setAttribute("cy", gaining ? 14 : 86);
+  const paceLabel = pace < 0.05 ? "less than 0.05 kg (0.11 lb)" : "about " + fP(pace);
+  description.textContent = fK(weightChange) + " to " + (gaining ? "gain" : "lose") +
+    ". At " + paceLabel + " a week, that is roughly " + weeks + " weeks, around " + dateLabel + ".";
+  milestones.innerHTML = [.25,.5,.75,1].map(fraction =>
+    "<span>Week " + Math.ceil(weeks * fraction) + ": " +
+    fK(S.wt + (gaining ? weightChange : -weightChange) * fraction) + "</span>").join("");
+}
 
 const tot=()=>D.log.reduce((t,x)=>{t.k+=x.k*x.q;t.p+=x.p*x.q;t.c+=x.c*x.q;t.f+=x.f*x.q;return t},{k:0,p:0,c:0,f:0});
 function renderDay(){
@@ -167,7 +211,7 @@ $("none").hidden=D.log.length>0;
 const t=tot(),d=cur,exb=D.burn||0,rem=d.k-t.k+exb,fr=Math.min(1,t.k/(d.k+exb));$("bn").textContent=exb?"Exercise added today: "+exb+" kcal.":"These are rough estimates, so many people only eat back about half of what they burn.";renderWk();
 arc("lr",0,fr);$("lr").style.stroke=rem<0?"var(--p)":"var(--brand)";
 $("left").textContent=Math.abs(Math.round(rem)).toLocaleString();$("leftl").textContent=rem<0?"kcal over":"kcal left";
-$("prog").innerHTML=[["Protein","p",d.p,"var(--p)"],["Carbs","c",d.c,"var(--c)"],["Fat","f",d.f,"var(--f)"]].map(m=>`<div class="row"><div class="top"><span>${m[0]}</span><span><b>${Math.round(t[m[1]])}</b> / ${m[2]} g</span></div><div class="bar"><i style="width:${Math.min(100,t[m[1]]/m[2]*100)}%;background:${m[3]}"></i></div></div>`).join("");
+$("prog").innerHTML=[["Protein","p",d.p,"var(--p)"],["Carbs","c",d.c,"var(--c)"],["Fat","f",d.f,"var(--f)"]].map(m=>`<div class="row"><div class="top"><span>${m[0]}</span><span><b>${Math.round(t[m[1]])}</b> / ${m[2]} g</span></div><div class="bar"><i style="width:${m[2] ? Math.min(100,t[m[1]]/m[2]*100) : 0}%;background:${m[3]}"></i></div></div>`).join("");
 $("water").innerHTML=Array.from({length:8},(_,i)=>{
   const filled=i<D.water;
   return `<button class="${filled?"on":""}" data-w="${i+1}" aria-label="Glass ${i+1}" aria-pressed="${filled}"><span aria-hidden="true"></span></button>`;
@@ -176,7 +220,7 @@ $("wn").textContent=D.water+" of 8 glasses"+(D.water>=8?". Well done!":"");
 $("hab").innerHTML=HAB.map((h,i)=>`<label class="${D.hab.includes(i)?"done":""}"><input type="checkbox" data-h="${i}" ${D.hab.includes(i)?"checked":""}>${h}</label>`).join("");
 $("hn").textContent=D.hab.length+" of "+HAB.length+" done today"+(D.hab.length===HAB.length?". Great day!":"");
 save();window.dispatchEvent(new Event("lp-render"))}
-function addItem(n,k,p,c,f){bumpFav(n,k,p,c,f);const e=D.log.find(x=>x.n===n);if(e)e.q++;else D.log.push({n,k,p,c,f,q:1});toast("Added "+n+", "+Math.round(k)+" kcal");renderDay()}
+function addItem(n,k,p,c,f){bumpFav(n,k,p,c,f);const e=D.log.find(x=>x.n===n&&x.k===k&&x.p===p&&x.c===c&&x.f===f);if(e)e.q++;else D.log.push({n,k,p,c,f,q:1});toast("Added "+n+", "+Math.round(k)+" kcal");renderDay()}
 
 function macroTab(){const m=MAC[tab],g=Math.min(m.max,cur[tab]||0);
 $("tabs").innerHTML=Object.keys(MAC).map(k=>`<button role="tab" class="${k===tab?"on":""}" data-t="${k}" style="${k===tab?"background:"+MAC[k].col:""}">${MAC[k].n}</button>`).join("");
@@ -296,7 +340,11 @@ const f=W[0],l=W[W.length-1];
 $("wsum").textContent=W.length>1?"From "+fK(f.w)+" to "+fK(l.w)+": "+fD(l.w-f.w)+" over "+W.length+" entries.":W.length?"First entry saved: "+fK(l.w)+". Keep going!":"No entries yet. Weigh yourself at the same time of day, each day or each week.";
 $("wu").value=imp()?"lb":"kg";$("wi").placeholder=imp()?lbs(S.wt):rd1(S.wt)}
 $("wadd").addEventListener("click",()=>{let v=+$("wi").value;if($("wu").value==="lb")v=v/LB;v=rd1(v);if(!(v>=30&&v<=300)){toast("Enter a realistic weight");return}
-const d=new Date().toLocaleDateString("en-CA");W=W.filter(x=>x.d!==d);W.push({d:d,w:v});sv("lp2_w",W);S.wt=Math.min(150,Math.max(40,v));$("wi").value="";toast("Logged "+fK(v)+". Your plan is updated.");renderWeight();render()});
+const d=new Date().toLocaleDateString("en-CA");W=W.filter(x=>x.d!==d);W.push({d:d,w:v});sv("lp2_w",W);const [, , min, max] = calculatorMeasurements.find(([key]) => key === "wt");
+const updatesPlan = v >= min && v <= max;
+if (updatesPlan) S.wt = v;
+$("wi").value="";
+toast("Logged "+fK(v)+(updatesPlan ? ". Your plan is updated." : ". Outside the calculator’s supported weight range."));renderWeight();render()});
 $("wun").addEventListener("click",()=>{W.pop();sv("lp2_w",W);renderWeight()});
 
 renderWeight();

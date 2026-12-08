@@ -11,6 +11,9 @@
   const status = document.getElementById("manual-step-status");
   const storageNote = document.getElementById("manual-step-storage");
   const history = document.getElementById("manual-step-history");
+  const more = document.getElementById("manual-step-more");
+  const pageSize = 7;
+  let visibleCount = pageSize;
   const key = "lp_manual_steps";
   const number = new Intl.NumberFormat();
   const formatDay = new Intl.DateTimeFormat(undefined, {month:"short", day:"numeric", year:"numeric"});
@@ -40,11 +43,11 @@
     updateControls();
   }
 
-  function render() {
-    updateField();
-    const rows = Object.entries(records)
+  function renderHistory() {
+    const entries = Object.entries(records);
+    const rows = entries
       .sort(([a], [b]) => b.localeCompare(a))
-      .slice(0, 7)
+      .slice(0, visibleCount)
       .map(([date, value]) => {
         const item = document.createElement("li");
         const label = document.createElement("button");
@@ -63,12 +66,26 @@
       });
     history.replaceChildren(...rows);
     history.hidden = rows.length === 0;
+    more.hidden = entries.length <= visibleCount;
   }
+
+  function render() {
+    updateField();
+    renderHistory();
+  }
+
+  more.addEventListener("click", () => {
+    const firstNewRow = visibleCount;
+    visibleCount += pageSize;
+    renderHistory();
+    history.children[firstNewRow]?.querySelector("button").focus();
+  });
 
   async function load() {
     const current = window.__lpUser?.uid ?? null;
     if (current === owner && ready) return;
     owner = current;
+    visibleCount = pageSize;
     const id = ++operation;
     records = {};
     ready = false;
