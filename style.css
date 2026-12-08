@@ -487,6 +487,11 @@ body[data-p="index"] .wrap > .home-footer{
 .home-footer p{margin:0}
 .home-footer-links{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 12px}
 .home-footer-links a{margin:0}
+.home-footer-links #chatb{
+  position:static;padding:0;background:transparent;border:0;border-radius:0;
+  color:var(--brand);font:inherit;box-shadow:none;text-decoration:underline
+}
+.home-footer-links #chatb::before{display:none}
 .home-footer-links details{margin:0}
 .home-footer-links summary{padding:0}
 .home-footer-links details div{display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:6px}

@@ -128,7 +128,9 @@ return"I can help with basic questions about calories, protein, water, sleep, ex
 const b=document.createElement("button");b.id="chatb";b.textContent="Ask";b.setAttribute("aria-label","Open the health helper chat");
 const p=document.createElement("div");p.id="chatp";p.hidden=true;p.setAttribute("role","dialog");p.setAttribute("aria-label","Health helper");
 p.innerHTML='<div class="ch"><b>'+(CHAT_URL?"AI health assistant":"Health helper")+'</b><button id="chx" aria-label="Close chat">×</button></div><div id="chm" class="chm" aria-live="polite"></div><div class="chs" id="chs"></div><form id="chf"><input id="chi" type="text" placeholder="Ask a basic health question" autocomplete="off" maxlength="400" aria-label="Your question"><button class="add" type="submit">Send</button></form><p class="chn">General information only. Not a doctor. In an emergency call 112.</p>';
-document.body.append(b,p);
+const homeFooterLinks=document.querySelector(".home-footer-links");
+(homeFooterLinks||document.body).append(b);
+document.body.append(p);
 const chm=p.querySelector("#chm"),chi=p.querySelector("#chi");
 function say(r,t){const d=document.createElement("div");d.className="bub "+r;d.textContent=t;chm.appendChild(d);chm.scrollTop=chm.scrollHeight;return d}
 p.querySelector("#chs").innerHTML=FAQ.map(f=>`<button type="button">${f[0]}</button>`).join("");
