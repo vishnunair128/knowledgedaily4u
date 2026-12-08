@@ -1,12 +1,26 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Calorie, TDEE and Macro Calculator | Lean Plate</title><meta name="description" content="Work out your daily calories, TDEE, protein, carbs and fat, and the date you could reach your goal weight.">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Free Calorie, TDEE &amp; Macro Calculator | Lean Plate</title>
+<meta name="description" content="Estimate maintenance calories, set a calorie target, and see daily protein, carbs and fat in grams with Lean Plate’s free calculator for adults.">
+<link rel="canonical" href="https://knowledgedaily4u.online/calculator.html">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "url": "https://knowledgedaily4u.online/calculator.html",
+  "@type": "WebApplication",
+  "name": "Lean Plate Calorie, TDEE and Macro Calculator",
+  "description": "Estimate maintenance calories, set a calorie target, and see daily protein, carbs and fat in grams with Lean Plate’s free calculator for adults.",
+  "applicationCategory": "HealthApplication",
+  "isAccessibleForFree": true
+}
+</script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🥗</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css"></head><body data-p="calculator"><div class="wrap">
-<nav><a class="logo" href="index.html">Lean Plate</a><div class="navr"><button class="menu" id="menub" aria-haspopup="dialog">Menu</button><button class="icon" id="tg" aria-label="Switch light and dark mode">◐</button></div></nav>
-<dialog id="menud" class="menud"><div class="mh"><span>Menu</span><button class="icon" data-close aria-label="Close menu">×</button></div><div class="mg"><div><h3>Plan</h3><a href="calculator.html" aria-current="page"><b>Calculator</b><span>Your calories, TDEE and macros</span></a><a href="meals.html"><b>Meals</b><span>Meal ideas for your day</span></a></div><div><h3>Track</h3><a href="food.html"><b>Food log</b><span>Search foods and log your day</span></a><a href="move.html"><b>Move</b><span>Workouts and calories burned</span></a><a href="progress.html"><b>Progress</b><span>Health check, weight and habits</span></a><a href="performance.html"><b>Performance</b><span>Your charts and streaks</span></a></div><div><h3>Learn</h3><a href="macros.html"><b>Macros</b><span>Protein, carbs and fat</span></a><a href="myths.html"><b>Myths and facts</b><span>Checked against research</span></a><a href="faq.html"><b>FAQ</b><span>Common questions</span></a></div><div><h3>More</h3><a href="index.html"><b>Home</b><span>The start page</span></a><a href="plus.html"><b>Lean Plate Plus</b><span>Plans from ₹9</span></a><a href="account.html"><b>My account</b><span>Your profile and progress</span></a><a href="suggestions.html"><b>Suggestions</b><span>Tell us what to build next</span></a></div></div></dialog>
-<main id="top"><h1>Your calorie and macro plan</h1><p class="lead">Answer four quick questions and your plan appears. Nothing leaves your device unless you sign in.</p>
+<nav><a class="logo" href="./">Lean Plate</a><div class="navr"><button class="menu" id="menub" aria-haspopup="dialog">Menu</button><button class="icon" id="tg" aria-label="Switch light and dark mode">◐</button></div></nav>
+<dialog id="menud" class="menud"><div class="mh"><span>Menu</span><button class="icon" data-close aria-label="Close menu">×</button></div><div class="mg"><div><h3>Plan</h3><a href="calculator.html" aria-current="page"><b>Calculator</b><span>Your calories, TDEE and macros</span></a><a href="meals.html"><b>Meals</b><span>Meal ideas for your day</span></a></div><div><h3>Track</h3><a href="food.html"><b>Food log</b><span>Search foods and log your day</span></a><a href="move.html"><b>Move</b><span>Workouts and calories burned</span></a><a href="progress.html"><b>Progress</b><span>Health check, weight and habits</span></a><a href="performance.html"><b>Performance</b><span>Your charts and streaks</span></a></div><div><h3>Learn</h3><a href="macros.html"><b>Macros</b><span>Protein, carbs and fat</span></a><a href="myths.html"><b>Myths and facts</b><span>Checked against research</span></a><a href="faq.html"><b>FAQ</b><span>Common questions</span></a></div><div><h3>More</h3><a href="./"><b>Home</b><span>The start page</span></a><a href="plus.html"><b>Lean Plate Plus</b><span>Plans from ₹9</span></a><a href="account.html"><b>My account</b><span>Your profile and progress</span></a><a href="suggestions.html"><b>Suggestions</b><span>Tell us what to build next</span></a></div></div></dialog>
+<main id="top"><h1>Calorie, TDEE and macro calculator</h1><p class="lead">Estimate how many calories you burn each day and get a calorie and macro plan based on your activity and goal. Nothing leaves your device unless you sign in.</p>
 <div class="wizgrid">
 <div class="card" id="wizcard"><div class="dots" id="stepdots"></div>
 <div data-step><h2>About you</h2><div class="lbl">Show sliders in</div><div class="seg" id="seg_units"></div><div class="lbl">Sex</div><div class="seg" id="seg_sex"></div><div id="sl_age" style="margin-top:26px"></div></div>
@@ -18,5 +32,15 @@
 <div class="panel" aria-live="polite"><div class="ringbox"><svg class="ring" viewBox="0 0 180 180" aria-hidden="true"><circle class="tr" cx="90" cy="90" r="74"/><circle id="ap" cx="90" cy="90" r="74" stroke="var(--p)"/><circle id="ac" cx="90" cy="90" r="74" stroke="var(--c)"/><circle id="af" cx="90" cy="90" r="74" stroke="var(--f)"/></svg><div class="mid"><div class="n" id="kc">0</div><div class="m small">kcal a day</div></div></div>
 <div class="mm"><div><span class="dot" style="background:var(--p)"></span>Protein<b id="gp">0</b><span class="m small">grams</span></div><div><span class="dot" style="background:var(--c)"></span>Carbs<b id="gc">0</b><span class="m small">grams</span></div><div><span class="dot" style="background:var(--f)"></span>Fat<b id="gf">0</b><span class="m small">grams</span></div></div>
 <p class="m small" id="sub"></p><div id="fl"></div>
-<details class="dt"><summary>Your road to goal</summary><svg viewBox="0 0 300 100" style="width:100%;margin-top:14px" aria-hidden="true"><path id="area" d="" fill="rgba(76,195,138,.18)"/><path id="line" d="" fill="none" stroke="#5ef0b8" stroke-width="3" stroke-linecap="round"/><circle id="d0" r="5" fill="#eaf6ef"/><circle id="d1" r="5" fill="#5ef0b8"/></svg><p class="small" id="tl" style="margin:8px 0 0"></p><div class="ms" id="ms"></div></details></div></div></div></main>
+<details class="dt"><summary>Your road to goal</summary><svg viewBox="0 0 300 100" style="width:100%;margin-top:14px" aria-hidden="true"><path id="area" d="" fill="rgba(76,195,138,.18)"/><path id="line" d="" fill="none" stroke="#5ef0b8" stroke-width="3" stroke-linecap="round"/><circle id="d0" r="5" fill="#eaf6ef"/><circle id="d1" r="5" fill="#5ef0b8"/></svg><p class="small" id="tl" style="margin:8px 0 0"></p><div class="ms" id="ms"></div></details></div></div></div>
+<section class="prose calculator-guide" aria-labelledby="calculator-guide">
+  <h2 id="calculator-guide">How the calorie calculator works</h2>
+  <p>Enter your age, sex, height and weight, then choose your goal, activity level and preferred macro split. The calculator supports metric and imperial units and is designed for adults.</p>
+  <h3>Resting calories and TDEE</h3>
+  <p>The calculator uses the <a href="https://pubmed.ncbi.nlm.nih.gov/2305711/">Mifflin–St Jeor equation</a> to estimate how much energy your body uses at rest. It multiplies that estimate by an activity factor to estimate your total daily energy expenditure (TDEE), or maintenance calories.</p>
+  <h3>Daily calorie and macro targets</h3>
+  <p>Your plan starts with estimated maintenance calories and adjusts for your chosen goal. It shows a daily calorie target and grams of protein, carbohydrates and fat. Activity levels and goal dates are estimates, and your needs can change over time.</p>
+  <p>Use the <a href="macros.html">macro guide</a> to understand your targets, explore <a href="meals.html">Indian meal ideas</a>, or <a href="food.html">look up foods in the calorie tracker</a>. The <a href="faq.html">nutrition FAQ</a> explains common questions about tracking.</p>
+</section>
+</main>
 <footer><p class="fl"><a href="privacy-policy.html">Privacy Policy</a><a href="terms-and-conditions.html">Terms and Conditions</a><a href="cancellation-and-refund.html">Cancellation and Refund</a><a href="shipping-and-exchange.html">Shipping and Exchange</a><a href="contact-us.html">Contact Us</a><a href="suggestions.html">Suggestions</a></p><p class="small">General information and estimates, not medical advice. Please talk to a doctor or registered dietitian before changing how you eat, especially if you are pregnant, under 18 or have a health condition.</p><p class="small">© Knowledge Daily · knowledgedaily4u.online</p></footer></div><div id="toast" role="status"></div><script src="app.js"></script><script src="extras.js"></script><script type="module" src="firebase-sync.js"></script></body></html>
