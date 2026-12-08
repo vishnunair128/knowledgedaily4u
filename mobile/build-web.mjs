@@ -41,10 +41,13 @@ const tabs = [
 
 function preparePage(html, page) {
   html = replaceRequired(html, '<meta charset="utf-8">', '<meta charset="utf-8">' + policy);
-  html = replaceRequired(html, '<script type="module" src="firebase-sync.js"></script>', "")
+  html = replaceRequired(html, /<script type="module" src="firebase-sync\.js(?:\?[^"]*)?"><\/script>/, "")
     .replace(/<link\b[^>]*href="https:\/\/fonts\.[^"]+"[^>]*>/g, "")
     .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, "");
   html = replaceRequired(html, "</head>", '<link rel="stylesheet" href="app-preview.css"></head>');
+  if (page === "progress" && html.includes('id="health-connect-steps"')) {
+    html = replaceRequired(html, "</body>", '<script src="android-steps.js"></script></body>');
+  }
   if (page === "setup") return html;
 
   const links = tabs.map(([slug, label, path]) => {
@@ -71,7 +74,7 @@ for (const page of pages) {
       .replace(/<title>[^<]*<\/title>/, "<title>Lean Plate Plus</title>"));
     html = replaceRequired(html, /<main\b[^>]*>[\s\S]*?<\/main>/, `<main id="top"><h1>Your plan</h1>
 <p class="lead">Your setup and logs are stored on this device.</p><div class="action-row">
-<a class="add" href="setup.html">Set up your plan</a><a class="text-link" href="performance.html">View performance</a></div></main>`);
+<a class="add" href="setup.html">Set up your plan</a><a class="text-link" href="performance.html">View performance</a><a class="text-link" href="progress.html#steps">Track steps</a></div></main>`);
   }
   assets.set(filename, html.replaceAll("My account", "Your plan"));
 }
@@ -82,9 +85,10 @@ app = replaceRequired(app, /else if\(!inn&&GUEST\.includes\(slug\)\)\{[^\n]*\n[^
 app = replaceRequired(app, /,GUEST=\[[^\n]*\];/, ";");
 app = replaceRequired(app, /^function an\(\)\{const u=window\.__lpUser;\$\("authnote"\)[^\n]*$/m,
   'function an(){$("authnote").textContent="Your history is saved on this device."}');
-app = replaceRequired(app, /  const user=window\.__lpUser;\n  \$\("bandsec"\)\.hidden=!!user;/,
-  '  const activePlan=S.onboarding==="complete" || S.onboarding==="skipped";');
+app = replaceRequired(app, /  const user=window\.__lpUser;\n(?:  hero\.classList\.toggle[^\n]*\n)?  \$\("bandsec"\)\.hidden=!!user;/,
+  '  const activePlan=S.onboarding==="complete" || S.onboarding==="skipped";\n  hero.classList.toggle("signed-in-dashboard",activePlan);');
 app = app.replace("for(const section of tools)section.hidden=!!user;", "for(const section of tools)section.hidden=activePlan;")
+  .replace("if(tools)tools.hidden=!!user;", "if(tools)tools.hidden=activePlan;")
   .replace("if(!user){hero.innerHTML=welcome;return}", "if(!activePlan){hero.innerHTML=welcome;return}")
   .replace('  const name=esc((user.displayName||"there").split(" ")[0]);\n', "")
   .replace("Welcome, ${name}.", "Your week")
@@ -98,6 +102,14 @@ const extras = await readFile(new URL("extras.js", source), "utf8");
 assets.set("extras.js", extras.split("/* ---------- automatic upgrade after payment ---------- */")[0]);
 assets.set("style.css", await readFile(new URL("style.css", source), "utf8"));
 assets.set("app-preview.css", await readFile(new URL("./app-preview.css", import.meta.url), "utf8"));
+for (const name of ["health-screen.js", "steps.js"]) {
+  if ([...assets.values()].some(page => typeof page === "string" && page.includes(`src="${name}`))) {
+    assets.set(name, await readFile(new URL(name, source), "utf8"));
+  }
+}
+for (const name of ["android-steps.js", "steps-privacy.html"]) {
+  assets.set(name, await readFile(new URL(name, import.meta.url), "utf8"));
+}
 
 let setup = await readFile(new URL("setup.js", source), "utf8");
 setup = replaceRequired(setup, /let setupAccount = null;\n/, "")
