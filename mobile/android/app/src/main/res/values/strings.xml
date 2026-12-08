@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Lean Plate Preview</string>
+    <string name="title_activity_main">Lean Plate Preview</string>
+    <string name="package_name">online.knowledgedaily4u.leanplate.preview</string>
+    <string name="custom_url_scheme">online.knowledgedaily4u.leanplate.preview</string>
+</resources>

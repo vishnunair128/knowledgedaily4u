@@ -1,0 +1,91 @@
+name: Mobile preview builds
+
+on:
+  push:
+    branches: [lean-plate-mobile-preview]
+    paths:
+      - '.github/workflows/mobile-preview.yml'
+      - 'mobile/**'
+      - '*.html'
+      - '*.css'
+      - '*.js'
+      - '*.svg'
+      - '*.png'
+      - '*.jpg'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: mobile
+
+jobs:
+  android:
+    name: Android debug APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install Android SDK platform
+        run: sdkmanager 'platforms;android-36'
+      - name: Package the mobile preview
+        run: |
+          npm ci
+          npm run build
+          npx --no-install cap sync android
+      - name: Build APK
+        working-directory: mobile/android
+        run: ./gradlew --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lean-plate-android-preview
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  ios:
+    name: iOS simulator app
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Package the mobile preview
+        run: |
+          npm ci
+          npm run build
+          npx --no-install cap sync ios
+      - name: Build unsigned simulator app
+        working-directory: mobile/ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/lean-plate-ios" CODE_SIGNING_ALLOWED=NO build
+          ditto -c -k --keepParent \
+            "$RUNNER_TEMP/lean-plate-ios/Build/Products/Debug-iphonesimulator/App.app" \
+            "$RUNNER_TEMP/lean-plate-ios-simulator.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lean-plate-ios-simulator
+          path: ${{ runner.temp }}/lean-plate-ios-simulator.zip
+          if-no-files-found: error
+          retention-days: 14
