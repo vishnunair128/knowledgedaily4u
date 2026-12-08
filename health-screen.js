@@ -3,6 +3,7 @@
 (() => {
   const screen = document.querySelector("[data-health-screen]");
   if (!screen) return;
+  const paged = screen.dataset.healthScreen === "onboarding";
 
   const questions = [
     {
@@ -52,7 +53,7 @@
   screen.innerHTML = `
     <p>Choose Yes, No, or Unsure for each question. Your answers stay in this page and are cleared when you leave or reload it.</p>
     ${questions.map(({key, title, description, detail, options}) => `
-      <fieldset class="health-question" aria-describedby="health-${key}-description">
+      <fieldset class="health-question" data-health-key="${key}" aria-describedby="health-${key}-description">
         <legend>${title}</legend>
         <p id="health-${key}-description">${description}</p>
         <div class="health-options">
@@ -66,6 +67,25 @@
       </fieldset>${key === "urgent" ? '<p class="health-advice health-urgent" role="alert" hidden></p>' : ""}`).join("")}
     <p class="health-advice health-consult" role="alert" hidden></p>
   `;
+  if (paged) {
+    for (const {key, title} of questions) {
+      const fieldset = screen.querySelector(`[data-health-key="${key}"]`);
+      const panel = document.createElement("div");
+      panel.className = "setup-question";
+      panel.dataset.step = "health-" + key;
+      panel.hidden = true;
+      const heading = document.createElement("h2");
+      heading.id = "setup-health-heading-" + key;
+      heading.tabIndex = -1;
+      heading.textContent = title;
+      fieldset.before(panel);
+      fieldset.querySelector("legend").remove();
+      fieldset.setAttribute("aria-labelledby", heading.id);
+      panel.append(heading, fieldset);
+    }
+    screen.querySelector(".health-urgent").remove();
+    screen.querySelector(".health-consult").remove();
+  }
   const urgentNotice = screen.querySelector(".health-urgent");
   const consultNotice = screen.querySelector(".health-consult");
   const answer = key => screen.querySelector(`[name="health-${key}"]:checked`)?.value;
@@ -77,24 +97,25 @@
   const refresh = () => {
     const current = status();
     for (const [outcome, notice] of [["urgent", urgentNotice], ["consult", consultNotice]]) {
+      if (!notice) continue;
       const message = current === outcome ? advice[outcome] : "";
       if (message !== notice.textContent) notice.textContent = message;
       notice.hidden = !message;
     }
-    screen.querySelectorAll("fieldset:not(:first-of-type)").forEach(fieldset => {
+    if (!paged) screen.querySelectorAll("fieldset:not(:first-of-type)").forEach(fieldset => {
       fieldset.hidden = current === "urgent";
     });
     for (const detail of screen.querySelectorAll("[data-health-detail]")) {
       const response = answer(detail.dataset.healthDetail);
       detail.hidden = current === "urgent" || (response !== "yes" && response !== "unsure");
-      for (const input of detail.querySelectorAll("input")) input.disabled = detail.hidden;
+      for (const input of detail.querySelectorAll("input")) input.disabled = detail.hidden || !!detail.closest(".setup-question[hidden]");
     }
   };
-  const validate = () => {
-    if (status() !== "incomplete") return true;
-    const unanswered = questions.find(({key}) => !answer(key));
-    const firstOption = screen.querySelector(`[name="health-${unanswered.key}"]`);
-    firstOption.setCustomValidity("Choose Yes, No, or Unsure, or skip the estimate.");
+  const validate = key => {
+    if (key ? answer(key) : status() !== "incomplete") return true;
+    const missing = key || questions.find(question => !answer(question.key)).key;
+    const firstOption = screen.querySelector(`[name="health-${missing}"]`);
+    firstOption.setCustomValidity("Choose Yes, No, or Unsure.");
     firstOption.reportValidity();
     firstOption.setCustomValidity("");
     return false;
@@ -105,5 +126,5 @@
   };
   screen.addEventListener("change", refresh);
   window.addEventListener("pagehide", clear);
-  window.LPhealthScreen = {status, validate, refresh, clear};
+  window.LPhealthScreen = {status, validate, refresh, clear, advice, steps:questions.map(({key}) => "health-" + key)};
 })();

@@ -9,24 +9,28 @@ const setupNext = document.getElementById("setup-next");
 const setupFeedback = document.getElementById("setup-feedback");
 const setupPause = document.getElementById("setup-pause");
 const setupLater = document.getElementById("setup-later");
+const setupHealth = document.getElementById("setup-health");
+const healthScreen = window.LPhealthScreen;
+const healthSteps = healthScreen.steps;
+const firstSetupStep = "birthDate";
 const setupPauseDelay = 30_000;
 const setupTones = {
   act: {"1.2":"paper", "1.375":"silver", "1.55":"graphite", "1.725":"ink"},
   goal: {maintain:"paper", lose:"graphite", gain:"silver"},
   style: {bal:"paper", hp:"ink", lc:"silver"},
 };
-let setupStep = "health";
+let setupStep = firstSetupStep;
 let setupAccount = null;
 let setupWaveAnswered = false;
 let setupWaveStartedAt = performance.now();
 let setupPauseTimer;
 let setupOfferedPause = false;
-let skipSetupEstimate = false;
+let lastHealthQuestion = healthSteps[0];
 
 function setupPath() {
-  const questions = ["health", "birthDate", "ht", "wt", "sex", "act", "goal"];
+  const questions = ["birthDate", "ht", "wt", "sex", "act", "goal"];
   if (setupFields.goal.value === "lose" || setupFields.goal.value === "gain") questions.push("gw", "pace");
-  questions.push("style");
+  questions.push("style", ...healthSteps);
   return questions;
 }
 
@@ -89,9 +93,8 @@ function setupAuth() {
   }
   if (setupAccount === current.uid) return;
   setupAccount = current.uid;
-  skipSetupEstimate = false;
   setupForm.reset();
-  window.LPhealthScreen.refresh();
+  healthScreen.clear();
   for (const panel of setupMeasurements) {
     panel.querySelector("select").value = S.units === "imperial" ? "imperial" : "metric";
     for (const field of panel.querySelectorAll("input")) field.setCustomValidity("");
@@ -103,7 +106,7 @@ function setupAuth() {
     }
     for (const key of ["ht", "wt", "gw"]) writeMeasurement(key, S[key]);
   }
-  showSetupQuestion("health", false);
+  showSetupQuestion(firstSetupStep, false);
 }
 
 function refreshSetupPresentation() {
@@ -111,15 +114,19 @@ function refreshSetupPresentation() {
   const position = path.indexOf(setupStep) + 1;
   const tone = path.slice(0, position).reduce((current, key) => setupTones[key]?.[setupFields[key].value] || current, "");
   setupForm.dataset.tone = tone;
-  document.getElementById("setup-counter").textContent = `Question ${position} of ${path.length}`;
+  const isGuidance = setupStep === "health-guidance";
+  const healthIndex = healthSteps.indexOf(setupStep);
+  const basicCount = path.length - healthSteps.length;
+  document.getElementById("setup-counter").textContent = isGuidance ? "Health and safety"
+    : healthIndex >= 0 ? `Health and safety · ${healthIndex + 1} of ${healthSteps.length}`
+      : `About you · ${position} of ${basicCount}`;
   const progress = document.getElementById("setup-progress");
   progress.max = path.length;
-  progress.value = position;
+  progress.value = isGuidance ? path.indexOf(lastHealthQuestion) + 1 : position;
   setupBack.hidden = position === 1;
-  const health = window.LPhealthScreen.status();
-  const skipEstimate = setupStep === "health" && (health === "urgent" || health === "consult");
-  setupNext.textContent = skipEstimate ? "Continue without estimate"
-    : setupStep === "style" ? "Save and open dashboard" : "Continue";
+  setupNext.hidden = isGuidance;
+  setupNext.textContent = position !== path.length ? "Continue"
+    : healthScreen.status() === "consult" ? "Review guidance" : "Save and open dashboard";
 }
 
 function showSetupQuestion(key, focus = true) {
@@ -128,14 +135,15 @@ function showSetupQuestion(key, focus = true) {
   setupWaveAnswered = false;
   setupOfferedPause = false;
   setupPause.hidden = true;
-  setupLater.hidden = false;
+  setupLater.hidden = true;
+  setupHealth.hidden = !healthSteps.includes(key);
   for (const [name, panel] of setupPanels) {
     const active = name === key;
     panel.hidden = !active;
     if (panel.hasAttribute("data-measurement")) showMeasurementUnit(panel);
     else for (const field of panel.querySelectorAll("input")) field.disabled = !active;
   }
-  if (key === "health") window.LPhealthScreen.refresh();
+  healthScreen.refresh();
   if (key === "gw") {
     document.getElementById("setup-weight-heading").textContent = setupFields.goal.value === "gain"
       ? "What weight would you like to reach?" : "What’s your goal weight?";
@@ -148,7 +156,7 @@ function showSetupQuestion(key, focus = true) {
 
 function scheduleSetupPause() {
   clearTimeout(setupPauseTimer);
-  if (!setupAccount || setupStep === "health" || setupWaveAnswered || setupOfferedPause || document.hidden) return;
+  if (!setupAccount || (healthSteps.includes(setupStep) || setupStep === "health-guidance") || setupWaveAnswered || setupOfferedPause || document.hidden) return;
   setupPauseTimer = setTimeout(() => {
     setupOfferedPause = true;
     setupPause.hidden = false;
@@ -158,7 +166,6 @@ function scheduleSetupPause() {
 
 document.getElementById("setup-pause-stay").onclick = () => {
   setupPause.hidden = true;
-  setupLater.hidden = false;
   setupPanels.get(setupStep).querySelector("h2").focus({preventScroll:true});
 };
 
@@ -169,7 +176,7 @@ document.addEventListener("visibilitychange", () => {
 
 setupBack.onclick = () => {
   const path = setupPath();
-  showSetupQuestion(path[path.indexOf(setupStep) - 1]);
+  showSetupQuestion(setupStep === "health-guidance" ? lastHealthQuestion : path[path.indexOf(setupStep) - 1]);
 };
 setupForm.addEventListener("input", event => {
   const field = event.target;
@@ -196,7 +203,6 @@ setupForm.addEventListener("input", event => {
     if (setupWaveAnswered) {
       if (setupPause.contains(document.activeElement)) setupNext.focus({preventScroll:true});
       setupPause.hidden = true;
-      setupLater.hidden = false;
     } else {
       setupWaveStartedAt = performance.now();
     }
@@ -218,24 +224,30 @@ setupForm.onchange = event => {
   if (field.name === "goal") {
     for (const input of setupPanels.get("gw").querySelectorAll("input")) input.setCustomValidity("");
   }
-  if (setupTones[field.name] || setupStep === "health") refreshSetupPresentation();
+  if (field.name === "health-urgent" && field.value === "yes") showHealthGuidance("urgent");
+  else if (setupTones[field.name] || healthSteps.includes(setupStep)) refreshSetupPresentation();
 };
 
-document.getElementById("setup-skip-estimate").onclick = () => {
-  skipSetupEstimate = true;
-  setupForm.requestSubmit();
-};
+function showHealthGuidance(outcome) {
+  lastHealthQuestion = setupStep;
+  document.getElementById("setup-guidance-heading").textContent =
+    outcome === "urgent" ? "Get emergency help now" : "Speak with a healthcare professional";
+  document.getElementById("setup-guidance").textContent = healthScreen.advice[outcome];
+  showSetupQuestion("health-guidance");
+}
 
 setupForm.onsubmit = async event => {
   event.preventDefault();
   if (!window.__lpUser || setupNext.disabled) return;
 
   const {birthDate, sex, act, goal, pace, style} = setupFields;
-  let skipped = false;
-  if (setupStep === "health") {
-    if (!skipSetupEstimate && !window.LPhealthScreen.validate()) return;
-    skipped = skipSetupEstimate || window.LPhealthScreen.status() !== "continue";
-    skipSetupEstimate = false;
+  if (setupStep === "health-guidance") return;
+  if (healthSteps.includes(setupStep)) {
+    if (!healthScreen.validate(setupStep.slice("health-".length))) return;
+    if (healthScreen.status() === "urgent") {
+      showHealthGuidance("urgent");
+      return;
+    }
   }
   const height = readMeasurement(setupPanels.get("ht"));
   const weight = readMeasurement(setupPanels.get("wt"));
@@ -255,13 +267,18 @@ setupForm.onsubmit = async event => {
       return;
     }
   }
-  if (!skipped && setupStep !== "style") {
-    const path = setupPath();
-    showSetupQuestion(path[path.indexOf(setupStep) + 1]);
+  const path = setupPath();
+  const next = path[path.indexOf(setupStep) + 1];
+  if (next) {
+    showSetupQuestion(next);
+    return;
+  }
+  if (healthScreen.status() !== "continue") {
+    showHealthGuidance("consult");
     return;
   }
   const maintain = goal.value === "maintain";
-  const profile = skipped ? {} : {
+  const profile = {
     age: birthDateAge(birthDate.value), ht: height, wt: weight,
     sex: sex.value, act: Number(act.value), goal: goal.value, style: style.value,
     gw: maintain ? weight : goalWeight,
@@ -270,7 +287,7 @@ setupForm.onsubmit = async event => {
   const account = window.__lpUser;
   setupNext.disabled = setupBack.disabled = true;
   setupFeedback.hidden = true;
-  Object.assign(S, profile, {onboarding: skipped ? "skipped" : "complete"});
+  Object.assign(S, profile, {onboarding: "complete"});
   cur = calc();
   save();
   const synced = await window.LPsaveSetup?.();
@@ -280,14 +297,15 @@ setupForm.onsubmit = async event => {
     location.assign("index.html");
     return;
   }
-  if (skipped) skipSetupEstimate = true;
-  setupLater.textContent = "Open dashboard";
+  setupLater.hidden = false;
   setupFeedback.textContent = "Saved on this device. Your account couldn’t sync right now. You can retry or open the dashboard.";
   setupFeedback.hidden = false;
 };
 
+setupLater.addEventListener("click", () => window.LPdeferSetup?.());
+
 startSetupWaves();
-showSetupQuestion("health", false);
+showSetupQuestion(firstSetupStep, false);
 window.addEventListener("lp-auth", setupAuth);
 if ("__lpUser" in window) setupAuth();
 

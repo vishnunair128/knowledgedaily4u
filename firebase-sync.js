@@ -37,10 +37,22 @@ dlg.querySelector("#lpg").onclick=()=>{dlg.close();go(m)};
 if(!dlg.open)dlg.showModal()}
 const gather=()=>({u:+localStorage.getItem("lp2_u")||Date.now(),s:LS("lp2_s"),d:LS("lp2_d"),w:LS("lp2_w")||[],h:LS("lp2_h")||{},t:LS("lp2_t"),fav:LS("lp2_fav")||{},ci:LS("lp2_ci")||{}});
 async function push(){if(!user)return false;try{await setDoc(doc(db,"users",user.uid,"data","main"),gather());return true}catch(e){msg("Could not sync right now. Your data is still saved on this device.");return false}}
-async function pull(destination){const account=user;try{
+const setupFinished = profile => profile?.onboarding === "complete";
+const deferredSetupKey = account => "lp_setup_deferred:" + account.uid;
+const onSetupPage = () => document.body.dataset.p === "setup";
+function openSetup(account) {
+  if (user !== account || onSetupPage() || sessionStorage.getItem(deferredSetupKey(account))) return false;
+  location.assign("setup.html");
+  return true;
+}
+window.LPdeferSetup = () => {
+  if (user) sessionStorage.setItem(deferredSetupKey(user), "1");
+};
+
+async function pull({resumeSetup = false} = {}){const account=user;try{
 const sn=await getDoc(doc(db,"users",account.uid,"data","main"));
 if(user!==account)return;
-if(!sn.exists()){await push();msg("Your data is now saved to your account.");window.dispatchEvent(new Event("lp-synced"));return}
+if(!sn.exists()){if(resumeSetup&&openSetup(account))return;await push();msg("Your data is now saved to your account.");window.dispatchEvent(new Event("lp-synced"));return}
 const c=sn.data(),lu=+localStorage.getItem("lp2_u")||0,cn=(c.u||0)>lu;let ch=false;
 const wset=(k,v)=>{const n=JSON.stringify(v);if(localStorage.getItem(k)!==n){localStorage.setItem(k,n);ch=true}};
 const lh=LS("lp2_h")||{};wset("lp2_h",cn?Object.assign({},lh,c.h||{}):Object.assign({},c.h||{},lh));
@@ -48,8 +60,11 @@ const m={};(cn?[...(LS("lp2_w")||[]),...(c.w||[])]:[...(c.w||[]),...(LS("lp2_w")
 wset("lp2_w",Object.values(m).sort((a,b)=>a.d<b.d?-1:1));
 if(cn){if(c.s)wset("lp2_s",c.s);if(c.d)wset("lp2_d",c.d);if(c.t)wset("lp2_t",c.t);if(c.fav)wset("lp2_fav",c.fav)}
 const lc=LS("lp2_ci")||{};wset("lp2_ci",cn?Object.assign({},lc,c.ci||{}):Object.assign({},c.ci||{},lc));
-if(ch){localStorage.setItem("lp2_u",String(Math.max(lu,c.u||0)));if(!destination){msg("Synced from your account. Refreshing...");setTimeout(()=>location.reload(),800)}}else{await push();window.dispatchEvent(new Event("lp-synced"))}
-}catch(e){msg("Signed in, but syncing failed. Please check the Firestore rules.");window.dispatchEvent(new Event("lp-synced"))}finally{if(destination&&user===account)location.assign(destination)}}
+if(ch)localStorage.setItem("lp2_u",String(Math.max(lu,c.u||0)));
+if(resumeSetup&&!setupFinished(c.s)&&openSetup(account))return;
+if(ch){msg("Synced from your account. Refreshing...");setTimeout(()=>location.reload(),800)}
+else{await push();window.dispatchEvent(new Event("lp-synced"))}
+}catch(e){msg("Signed in, but syncing failed. Please check the Firestore rules.");window.dispatchEvent(new Event("lp-synced"))}}
 window.LPmanualSteps = {
   async list() {
     const account = user;
@@ -71,16 +86,77 @@ window.LPmanualSteps = {
   },
 };
 window.LPsaveSetup=()=>{clearTimeout(timer);return push()};
-async function go(m){mode=m;
-try{const r=await signInWithPopup(auth,new GoogleAuthProvider()),isNew=getAdditionalUserInfo(r).isNewUser;
-if(m==="in"&&isNew){await deleteUser(r.user);mode=null;user=null;ui();announce();msg("No account found for this Google account. Please sign up first.");openDlg("up");return}
-user=r.user;
-if(m==="up"&&isNew){try{await setDoc(doc(db,"users",user.uid,"data","profile"),{name:user.displayName||"",email:user.email||"",createdAt:Date.now(),consent:"terms and privacy policy"})}catch(e){}msg("Welcome! Your account is ready.")}
-else if(m==="up")msg("You already have an account, so we signed you in.");
-mode=null;ui();announce();refreshPlan();sessionStorage.setItem("lp_pulled","1");pull(m==="up"&&isNew?"setup.html":undefined)
-}catch(e){mode=null;ui();msg(e&&e.code==="auth/popup-blocked"?"Please allow pop-ups for this site, then try again.":"Sign-in was not completed.")}}
-onAuthStateChanged(auth,u=>{user=u;if(mode)return;if(!u)try{localStorage.removeItem("lp_prof")}catch(e){}ui();announce();if(u)refreshPlan();
-if(u&&!sessionStorage.getItem("lp_pulled")){sessionStorage.setItem("lp_pulled","1");pull()}if(!u)sessionStorage.removeItem("lp_pulled")});
+async function go(m) {
+  mode = m;
+  try {
+    const credential = await signInWithPopup(auth, new GoogleAuthProvider());
+    const isNew = getAdditionalUserInfo(credential)?.isNewUser === true;
+    if (m === "in" && isNew) {
+      await deleteUser(credential.user);
+      mode = null;
+      user = null;
+      ui();
+      announce();
+      msg("No account found for this Google account. Please sign up first.");
+      openDlg("up");
+      return;
+    }
+    const account = credential.user;
+    user = account;
+    if (m === "up" && isNew) {
+      try {
+        await setDoc(doc(db, "users", account.uid, "data", "profile"), {
+          name:account.displayName || "", email:account.email || "",
+          createdAt:Date.now(), consent:"terms and privacy policy",
+        });
+      } catch {}
+      if (user !== account) return;
+      const storedProfile = LS("lp2_s");
+      if (storedProfile?.onboarding) {
+        delete storedProfile.onboarding;
+        localStorage.setItem("lp2_s", JSON.stringify(storedProfile));
+      }
+      sessionStorage.setItem("lp_pulled", account.uid);
+      if (openSetup(account)) return;
+    } else if (m === "up") {
+      msg("You already have an account, so we signed you in.");
+    }
+    sessionStorage.setItem("lp_pulled", account.uid);
+    ui();
+    announce();
+    refreshPlan();
+    if (!isNew) pull({resumeSetup:true});
+  } catch (error) {
+    ui();
+    msg(error?.code === "auth/popup-blocked"
+      ? "Please allow pop-ups for this site, then try again." : "Sign-in was not completed.");
+  } finally {
+    mode = null;
+  }
+}
+
+onAuthStateChanged(auth, account => {
+  user = account;
+  if (mode) return;
+  if (!account) {
+    try { localStorage.removeItem("lp_prof"); } catch {}
+    sessionStorage.removeItem("lp_pulled");
+    sessionStorage.removeItem("lp_setup_checked");
+  }
+  ui();
+  announce();
+  if (!account) return;
+  refreshPlan();
+  const landingPage = ["index", "account"].includes(document.body.dataset.p);
+  const resumeSetup = landingPage &&
+    sessionStorage.getItem("lp_setup_checked") !== account.uid &&
+    !sessionStorage.getItem(deferredSetupKey(account));
+  if (resumeSetup) sessionStorage.setItem("lp_setup_checked", account.uid);
+  if (resumeSetup || sessionStorage.getItem("lp_pulled") !== account.uid) {
+    sessionStorage.setItem("lp_pulled", account.uid);
+    pull({resumeSetup});
+  }
+});
 bIn.onclick=()=>openDlg("in");bUp.onclick=()=>openDlg("up");
 bOut.onclick=async()=>{if(await push()){["lp2_s","lp2_d","lp2_w","lp2_h","lp2_plus","lp2_u","lp2_sig","lp_prof","lp2_fav","lp2_ci"].forEach(k=>localStorage.removeItem(k));await signOut(auth);msg("Signed out. Data removed from this device.");setTimeout(()=>location.reload(),800)}else msg("Could not save before signing out, so you are still signed in.")};
 window.addEventListener("lp-saved",()=>{clearTimeout(timer);timer=setTimeout(push,2500)});

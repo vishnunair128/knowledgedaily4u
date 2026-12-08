@@ -14,16 +14,10 @@
 <div id="setup-content" hidden>
 <form class="setup-card" id="setup-form" aria-labelledby="setup-title">
 <canvas class="setup-waves" aria-hidden="true"></canvas>
-<div class="setup-top"><p class="eyebrow" id="setup-counter">Question 1 of 8</p><a class="text-link" id="setup-later" href="index.html">Finish later</a></div>
-<progress class="setup-progress" id="setup-progress" max="8" value="1" aria-label="Setup progress"></progress>
+<div class="setup-top"><p class="eyebrow" id="setup-counter">About you · 1 of 7</p><a class="text-link" id="setup-later" href="index.html" hidden>Open dashboard</a></div>
+<progress class="setup-progress" id="setup-progress" max="13" value="1" aria-label="Setup progress"></progress>
 <div class="setup-stage">
-<div class="setup-question" data-step="health">
-<h2 tabindex="-1">Health and safety check</h2>
-<div data-health-screen></div>
-<button type="button" class="menu health-skip" id="setup-skip-estimate">Skip the estimate</button>
-<p class="setup-data-note">If you continue, your calorie calculator profile can sync to your account. <a href="privacy-policy.html" target="_blank" rel="noopener">Privacy Policy</a></p>
-</div>
-<div class="setup-question" data-step="birthDate" hidden>
+<div class="setup-question" data-step="birthDate">
 <h2 tabindex="-1">What’s your date of birth?</h2>
 <label class="setup-field">Date of birth<input name="birthDate" type="date" autocomplete="bday" aria-describedby="setup-birth-note" required></label>
 <p id="setup-birth-note" class="setup-data-note">Lean Plate uses your birth date to calculate your age. Only your age is saved.</p>
@@ -85,15 +79,21 @@
 <label class="setup-choice"><input type="radio" name="style" value="hp"> Higher protein</label>
 <label class="setup-choice"><input type="radio" name="style" value="lc"> Lower carb</label></fieldset>
 </div>
+<div id="setup-health" data-health-screen="onboarding" hidden></div>
+<div class="setup-question" data-step="health-guidance" hidden>
+<h2 id="setup-guidance-heading" tabindex="-1"></h2>
+<p class="health-advice" id="setup-guidance" role="alert"></p>
+<p>Lean Plate paused your setup before creating a plan.</p>
+</div>
 </div>
 <div class="setup-interruptions">
 <p id="setup-feedback" class="setup-feedback" role="status" hidden></p>
 <aside class="setup-pause" id="setup-pause" aria-label="Take your time" hidden>
-<div role="status"><h3>Take your time.</h3><p>It’s okay if you don’t want to answer right now. You can wait here or finish later.</p></div>
-<div class="action-row"><button class="menu" type="button" id="setup-pause-stay">Take my time</button><a href="index.html" class="text-link">Finish later</a></div>
+<div role="status"><h3>Take your time.</h3><p>You can take a break here and continue when you’re ready.</p></div>
+<div class="action-row"><button class="menu" type="button" id="setup-pause-stay">Take my time</button></div>
 </aside>
 </div>
 <div class="action-row setup-actions"><button type="button" class="menu" id="setup-back" hidden>Back</button><button class="add" id="setup-next">Continue</button></div>
 </form>
 </div></main>
-<footer><p class="fl"><a href="privacy-policy.html">Privacy Policy</a><a href="terms-and-conditions.html">Terms and Conditions</a><a href="cancellation-and-refund.html">Cancellation and Refund</a><a href="shipping-and-exchange.html">Shipping and Exchange</a><a href="contact-us.html">Contact Us</a><a href="suggestions.html">Suggestions</a><a href="https://www.instagram.com/leanplateapp/" target="_blank" rel="noopener noreferrer">Instagram @leanplateapp</a></p><p class="small">General information and estimates, not medical advice. Please talk to a doctor or registered dietitian before changing how you eat, especially if you are pregnant, under 18 or have a health condition.</p><p class="small">© Knowledge Daily · knowledgedaily4u.online</p></footer></div><div id="toast" role="status"></div><script src="health-screen.js?v=ui-dec08"></script><script src="app.js?v=ui-dec08"></script><script src="extras.js?v=ui-dec08"></script><script type="module" src="firebase-sync.js"></script><script defer src="setup.js?v=ui-dec08"></script></body></html>
+<footer><p class="fl"><a href="privacy-policy.html">Privacy Policy</a><a href="terms-and-conditions.html">Terms and Conditions</a><a href="cancellation-and-refund.html">Cancellation and Refund</a><a href="shipping-and-exchange.html">Shipping and Exchange</a><a href="contact-us.html">Contact Us</a><a href="suggestions.html">Suggestions</a><a href="https://www.instagram.com/leanplateapp/" target="_blank" rel="noopener noreferrer">Instagram @leanplateapp</a></p><p class="small">General information and estimates, not medical advice. Please talk to a doctor or registered dietitian before changing how you eat, especially if you are pregnant, under 18 or have a health condition.</p><p class="small">© Knowledge Daily · knowledgedaily4u.online</p></footer></div><div id="toast" role="status"></div><script src="health-screen.js?v=setup-flow"></script><script src="app.js?v=ui-dec08"></script><script src="extras.js?v=ui-dec08"></script><script type="module" src="firebase-sync.js?v=setup-flow"></script><script defer src="setup.js?v=setup-flow"></script></body></html>
