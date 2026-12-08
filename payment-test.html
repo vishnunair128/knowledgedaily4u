@@ -9,13 +9,12 @@
   <meta name="description" content="Lean Plate’s Razorpay payment test page.">
   <link rel="stylesheet" href="style.css">
   <style>
-    body { margin: 0; font-family: Arial, sans-serif; }
     .test-wrap { max-width: 700px; margin: 35px auto; padding: 20px; }
-    .test-banner { background: #fff3cd; color: #664d03; padding: 15px; border-radius: 9px; margin-bottom: 20px; }
-    .test-card { border: 1px solid #aaa; border-radius: 12px; padding: 18px; margin: 15px 0; }
-    .test-card button { padding: 12px 20px; cursor: pointer; }
+    .test-banner { background: var(--pan); color: var(--pant); padding: 15px; border-radius: 9px; margin-bottom: 20px; }
+    .test-card { border: 1px solid var(--line); background: var(--surf); border-radius: 22px; padding: 22px; margin: 15px 0; }
+    .test-card button { padding: 12px 20px; cursor: pointer; background: var(--brand); color: var(--bt); border: 1px solid var(--brand); border-radius: 10px; }
     .test-card button:disabled { opacity: .45; cursor: not-allowed; }
-    #result { padding: 15px; border: 1px solid #aaa; border-radius: 9px; white-space: pre-wrap; margin-top: 20px; }
+    #result { padding: 15px; border: 1px solid var(--line); border-radius: 9px; white-space: pre-wrap; margin-top: 20px; }
   </style>
 </head>
 <body>

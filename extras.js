@@ -125,7 +125,7 @@ const R=[[/^(hi|hello|hey)\b|good (morning|evening)/,"Hi! I can help with basic 
 [/healthy\?|good for me|bad for me|should i eat/,"Most foods fit into a healthy plan in the right portion. Look at the portion, how often you eat it, and what else is on your plate. Tell me the food and I can say more."]];
 for(const r of R)if(r[0].test(t))return typeof r[1]==="function"?r[1]():r[1];
 return"I can help with basic questions about calories, protein, water, sleep, exercise and healthy habits. For anything about your health condition or medicines, please see a doctor. You can also look at the FAQ page."};
-const b=document.createElement("button");b.id="chatb";b.textContent="💬 Ask";b.setAttribute("aria-label","Open the health helper chat");
+const b=document.createElement("button");b.id="chatb";b.textContent="Ask";b.setAttribute("aria-label","Open the health helper chat");
 const p=document.createElement("div");p.id="chatp";p.hidden=true;p.setAttribute("role","dialog");p.setAttribute("aria-label","Health helper");
 p.innerHTML='<div class="ch"><b>'+(CHAT_URL?"AI health assistant":"Health helper")+'</b><button id="chx" aria-label="Close chat">×</button></div><div id="chm" class="chm" aria-live="polite"></div><div class="chs" id="chs"></div><form id="chf"><input id="chi" type="text" placeholder="Ask a basic health question" autocomplete="off" maxlength="400" aria-label="Your question"><button class="add" type="submit">Send</button></form><p class="chn">General information only. Not a doctor. In an emergency call 112.</p>';
 document.body.append(b,p);

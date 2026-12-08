@@ -80,7 +80,10 @@ const t=tot(),d=cur,exb=D.burn||0,rem=d.k-t.k+exb,fr=Math.min(1,t.k/(d.k+exb));$
 arc("lr",0,fr);$("lr").style.stroke=rem<0?"var(--p)":"var(--brand)";
 $("left").textContent=Math.abs(Math.round(rem)).toLocaleString();$("leftl").textContent=rem<0?"kcal over":"kcal left";
 $("prog").innerHTML=[["Protein","p",d.p,"var(--p)"],["Carbs","c",d.c,"var(--c)"],["Fat","f",d.f,"var(--f)"]].map(m=>`<div class="row"><div class="top"><span>${m[0]}</span><span><b>${Math.round(t[m[1]])}</b> / ${m[2]} g</span></div><div class="bar"><i style="width:${Math.min(100,t[m[1]]/m[2]*100)}%;background:${m[3]}"></i></div></div>`).join("");
-$("water").innerHTML=Array.from({length:8},(_,i)=>`<button class="${i<D.water?"on":""}" data-w="${i+1}" aria-label="Glass ${i+1}">💧</button>`).join("");
+$("water").innerHTML=Array.from({length:8},(_,i)=>{
+  const filled=i<D.water;
+  return `<button class="${filled?"on":""}" data-w="${i+1}" aria-label="Glass ${i+1}" aria-pressed="${filled}"><span aria-hidden="true"></span></button>`;
+}).join("");
 $("wn").textContent=D.water+" of 8 glasses"+(D.water>=8?". Well done!":"");
 $("hab").innerHTML=HAB.map((h,i)=>`<label class="${D.hab.includes(i)?"done":""}"><input type="checkbox" data-h="${i}" ${D.hab.includes(i)?"checked":""}>${h}</label>`).join("");
 $("hn").textContent=D.hab.length+" of "+HAB.length+" done today"+(D.hab.length===HAB.length?". Great day!":"");
@@ -163,7 +166,7 @@ const hh=s=>{let h=5381;s=s.trim().toUpperCase();for(let i=0;i<s.length;i++)h=((
 const plusExp=()=>{const p=ld("lp2_plus");return p&&p.exp>Date.now()?p.exp:0};
 function gate(){const on=!!plusExp();
 [...$("wtc").children].forEach(c=>{if(c.tagName!=="H3"&&!c.classList.contains("lockbox"))c.hidden=!on});
-["wtc"].forEach(id=>{const s=$(id);let lb=s.querySelector(".lockbox");if(!on&&!lb){lb=document.createElement("div");lb.className="lockbox";lb.innerHTML='<h3>🔒 A Lean Plate Plus feature</h3><p>Unlock this with a Plus plan, from ₹9 for a month.</p><p style="margin:0"><a class="add" href="plus.html">See plans</a></p>';s.appendChild(lb)}if(on&&lb)lb.remove()})}
+["wtc"].forEach(id=>{const s=$(id);let lb=s.querySelector(".lockbox");if(!on&&!lb){lb=document.createElement("div");lb.className="lockbox";lb.innerHTML='<h3>A Lean Plate Plus feature</h3><p>Unlock this with a Plus plan, from ₹9 for a month.</p><p style="margin:0"><a class="add" href="plus.html">See plans</a></p>';s.appendChild(lb)}if(on&&lb)lb.remove()})}
 function renderPlus(){const e=plusExp();$("pst").textContent=e?"Plus is active until "+new Date(e).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})+".":"You are on the free plan."}
 $("pgo").addEventListener("click",()=>{const m=UNL[hh($("pc").value)];if(!m){toast("That code is not valid. Check your payment confirmation.");return}const d=new Date(Math.max(Date.now(),plusExp()));d.setMonth(d.getMonth()+m);sv("lp2_plus",{exp:d.getTime()});$("pc").value="";toast("Plus unlocked. Enjoy!");gate();renderPlus()});
 const MF=[["Carbs make you fat, so low-carb is the only way to lose weight.","Healthy low-carb and healthy low-fat diets worked about equally well.","In a 12-month randomised trial of 609 adults, average weight loss was about 6.0 kg (13.2 lb) on low-carb and 5.3 kg (11.7 lb) on low-fat. Genes and insulin levels did not predict who did better. The best plan is the one you can keep following.","Gardner CD et al. JAMA, 2018;319(7):667–679.",[["Read the paper","https://doi.org/10.1001/jama.2018.0245"]]],
@@ -297,6 +300,19 @@ draw();
 
 // ---- signed-in vs signed-out layer on every page ----
 function bumpFav(n,k,p,c,f){try{const F=ld("lp2_fav")||{};F[n]=F[n]||{k:k,p:p,c:c,f:f,n:0};F[n].n++;const ks=Object.keys(F).sort((x,y)=>F[y].n-F[x].n);ks.slice(30).forEach(x=>delete F[x]);sv("lp2_fav",F);localStorage.setItem("lp2_u",String(Date.now()))}catch(e){}}
+const siteHeader=document.querySelector(".wrap > nav");
+if(siteHeader){
+  const links=document.createElement("div");
+  links.className="nav-shortcuts";
+  for(const [slug,label] of [["calculator","Calculator"],["food","Food log"],["guide","How-to guides"]]){
+    const link=document.createElement("a");
+    link.href=slug+".html";
+    link.textContent=label;
+    if(document.body.dataset.p===slug)link.setAttribute("aria-current","page");
+    links.append(link);
+  }
+  siteHeader.querySelector(".logo")?.after(links);
+}
 const learnMenu=[...document.querySelectorAll("#menud h3")].find(title=>title.textContent==="Learn");
 if(learnMenu){
   const link=document.createElement("a");
@@ -312,8 +328,8 @@ document.body.classList.toggle("in",inn);document.body.classList.toggle("out",!i
 let bar=document.getElementById("lpbar");if(!bar){bar=document.createElement("div");bar.id="lpbar";main.before(bar)}
 const u=window.__lpUser||ld("lp_prof")||{},nm=esc((u.displayName||u.name||"there").split(" ")[0]);
 if(inn&&!NOBAR.includes(slug)){bar.hidden=false;const st=LPstats(7),t=tot(),pct=Math.min(100,t.k/((cur&&cur.k)||1)*100);
-bar.className="lpbar";bar.innerHTML=`<span>👋 Hi <b>${nm}</b></span><span>🔥 <b>${st.streak}</b> day streak</span><span class="meter"><span class="small">Today ${Math.round(t.k).toLocaleString()} / ${((cur&&cur.k)||0).toLocaleString()} kcal</span><i><b style="width:${pct}%"></b></i></span><span>💧 <b>${D.water}</b>/8</span><a href="account.html">My account</a>`}
-else if(!inn&&GUEST.includes(slug)){bar.hidden=false;bar.className="lpguest";bar.innerHTML='<span>💡 Save your progress and see it on every device.</span><button class="add" id="gsu">Sign up free</button>';
+bar.className="lpbar";bar.innerHTML=`<span>Hi, <b>${nm}</b></span><span><b>${st.streak}</b>-day streak</span><span class="meter"><span class="small">Today ${Math.round(t.k).toLocaleString()} / ${((cur&&cur.k)||0).toLocaleString()} kcal</span><i><b style="width:${pct}%"></b></i></span><span>Water <b>${D.water}</b>/8</span><a href="account.html">My account</a>`}
+else if(!inn&&GUEST.includes(slug)){bar.hidden=false;bar.className="lpguest";bar.innerHTML='<span>Save your progress and see it on every device.</span><button class="add" id="gsu">Sign up free</button>';
 $("gsu").onclick=()=>window.dispatchEvent(new CustomEvent("lp-open",{detail:"up"}))}
 else bar.hidden=true;
 const h=main.querySelector("h1");if(h&&slug==="calculator"){if(!h.dataset.o)h.dataset.o=h.textContent;h.textContent=inn?"Your plan, "+(u.displayName||u.name||"there").split(" ")[0]:h.dataset.o}
