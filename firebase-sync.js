@@ -1,6 +1,6 @@
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import{getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged,getAdditionalUserInfo,deleteUser}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import{getFirestore,doc,getDoc,setDoc}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import{getFirestore,doc,getDoc,setDoc,deleteField}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const CFG={apiKey:"AIzaSyAFibTZCROLP67UxEnW7ytA_iO_S-WhgeQ",authDomain:"knowledgedaily4u-be8e8.firebaseapp.com",projectId:"knowledgedaily4u-be8e8",storageBucket:"knowledgedaily4u-be8e8.firebasestorage.app",messagingSenderId:"56983472658",appId:"1:56983472658:web:76df0d495c913c79e066cb"};
 const app=initializeApp(CFG),auth=getAuth(app),db=getFirestore(app);
 const LS=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
@@ -50,6 +50,26 @@ if(cn){if(c.s)wset("lp2_s",c.s);if(c.d)wset("lp2_d",c.d);if(c.t)wset("lp2_t",c.t
 const lc=LS("lp2_ci")||{};wset("lp2_ci",cn?Object.assign({},lc,c.ci||{}):Object.assign({},c.ci||{},lc));
 if(ch){localStorage.setItem("lp2_u",String(Math.max(lu,c.u||0)));if(!destination){msg("Synced from your account. Refreshing...");setTimeout(()=>location.reload(),800)}}else{await push();window.dispatchEvent(new Event("lp-synced"))}
 }catch(e){msg("Signed in, but syncing failed. Please check the Firestore rules.");window.dispatchEvent(new Event("lp-synced"))}finally{if(destination&&user===account)location.assign(destination)}}
+window.LPmanualSteps = {
+  async list() {
+    const account = user;
+    if (!account) throw new Error("Sign in to load your steps.");
+    const snapshot = await getDoc(doc(db, "users", account.uid, "data", "manual-steps"));
+    if (user !== account) throw new Error("Your account changed.");
+    return snapshot.data()?.manualSteps || {};
+  },
+  async write(day, count) {
+    const account = user;
+    if (!account) throw new Error("Sign in to save your steps.");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) ||
+      (count !== null && (!Number.isSafeInteger(count) || count < 0))) {
+      throw new Error("Enter a valid date and a whole step count.");
+    }
+    await setDoc(doc(db, "users", account.uid, "data", "manual-steps"), {
+      manualSteps:{[day]:count === null ? deleteField() : count},
+    }, {merge:true});
+  },
+};
 window.LPsaveSetup=()=>{clearTimeout(timer);return push()};
 async function go(m){mode=m;
 try{const r=await signInWithPopup(auth,new GoogleAuthProvider()),isNew=getAdditionalUserInfo(r).isNewUser;
