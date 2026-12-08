@@ -8,7 +8,7 @@ const PAY_URL="https://leanplate-pay.vishnunair128-99e.workers.dev";
 window.LP_PAY=!!PAY_URL;
 let user=null,timer=null,mode=null;
 function mk(t,c){const b=document.createElement("button");b.className=c;b.style.cssText="padding:7px 14px;font-size:.9rem;margin:0";b.textContent=t;return b}
-const box=document.createElement("span");box.style.cssText="display:inline-flex;gap:8px;align-items:center";
+const box=document.createElement("span");box.className="auth-actions";
 const bIn=mk("Sign in","add ghosta"),bUp=mk("Sign up","add"),bOut=mk("Sign out","add ghosta"),chip=document.createElement("a");chip.className="chip";chip.href="account.html";
 box.append(bIn,bUp,chip,bOut);const tg=document.getElementById("tg");if(tg)tg.before(box);
 const dlg=document.createElement("dialog");dlg.id="lpdlg";document.body.appendChild(dlg);
@@ -37,8 +37,9 @@ dlg.querySelector("#lpg").onclick=()=>{dlg.close();go(m)};
 if(!dlg.open)dlg.showModal()}
 const gather=()=>({u:+localStorage.getItem("lp2_u")||Date.now(),s:LS("lp2_s"),d:LS("lp2_d"),w:LS("lp2_w")||[],h:LS("lp2_h")||{},t:LS("lp2_t"),fav:LS("lp2_fav")||{},ci:LS("lp2_ci")||{}});
 async function push(){if(!user)return false;try{await setDoc(doc(db,"users",user.uid,"data","main"),gather());return true}catch(e){msg("Could not sync right now. Your data is still saved on this device.");return false}}
-async function pull(){try{
-const sn=await getDoc(doc(db,"users",user.uid,"data","main"));
+async function pull(destination){const account=user;try{
+const sn=await getDoc(doc(db,"users",account.uid,"data","main"));
+if(user!==account)return;
 if(!sn.exists()){await push();msg("Your data is now saved to your account.");window.dispatchEvent(new Event("lp-synced"));return}
 const c=sn.data(),lu=+localStorage.getItem("lp2_u")||0,cn=(c.u||0)>lu;let ch=false;
 const wset=(k,v)=>{const n=JSON.stringify(v);if(localStorage.getItem(k)!==n){localStorage.setItem(k,n);ch=true}};
@@ -47,15 +48,16 @@ const m={};(cn?[...(LS("lp2_w")||[]),...(c.w||[])]:[...(c.w||[]),...(LS("lp2_w")
 wset("lp2_w",Object.values(m).sort((a,b)=>a.d<b.d?-1:1));
 if(cn){if(c.s)wset("lp2_s",c.s);if(c.d)wset("lp2_d",c.d);if(c.t)wset("lp2_t",c.t);if(c.fav)wset("lp2_fav",c.fav)}
 const lc=LS("lp2_ci")||{};wset("lp2_ci",cn?Object.assign({},lc,c.ci||{}):Object.assign({},c.ci||{},lc));
-if(ch){localStorage.setItem("lp2_u",String(Math.max(lu,c.u||0)));msg("Synced from your account. Refreshing...");setTimeout(()=>location.reload(),800)}else{await push();window.dispatchEvent(new Event("lp-synced"))}
-}catch(e){msg("Signed in, but syncing failed. Please check the Firestore rules.");window.dispatchEvent(new Event("lp-synced"))}}
+if(ch){localStorage.setItem("lp2_u",String(Math.max(lu,c.u||0)));if(!destination){msg("Synced from your account. Refreshing...");setTimeout(()=>location.reload(),800)}}else{await push();window.dispatchEvent(new Event("lp-synced"))}
+}catch(e){msg("Signed in, but syncing failed. Please check the Firestore rules.");window.dispatchEvent(new Event("lp-synced"))}finally{if(destination&&user===account)location.assign(destination)}}
+window.LPsaveSetup=()=>{clearTimeout(timer);return push()};
 async function go(m){mode=m;
 try{const r=await signInWithPopup(auth,new GoogleAuthProvider()),isNew=getAdditionalUserInfo(r).isNewUser;
 if(m==="in"&&isNew){await deleteUser(r.user);mode=null;user=null;ui();announce();msg("No account found for this Google account. Please sign up first.");openDlg("up");return}
 user=r.user;
 if(m==="up"&&isNew){try{await setDoc(doc(db,"users",user.uid,"data","profile"),{name:user.displayName||"",email:user.email||"",createdAt:Date.now(),consent:"terms and privacy policy"})}catch(e){}msg("Welcome! Your account is ready.")}
 else if(m==="up")msg("You already have an account, so we signed you in.");
-mode=null;ui();announce();refreshPlan();sessionStorage.setItem("lp_pulled","1");pull()
+mode=null;ui();announce();refreshPlan();sessionStorage.setItem("lp_pulled","1");pull(m==="up"&&isNew?"setup.html":undefined)
 }catch(e){mode=null;ui();msg(e&&e.code==="auth/popup-blocked"?"Please allow pop-ups for this site, then try again.":"Sign-in was not completed.")}}
 onAuthStateChanged(auth,u=>{user=u;if(mode)return;if(!u)try{localStorage.removeItem("lp_prof")}catch(e){}ui();announce();if(u)refreshPlan();
 if(u&&!sessionStorage.getItem("lp_pulled")){sessionStorage.setItem("lp_pulled","1");pull()}if(!u)sessionStorage.removeItem("lp_pulled")});

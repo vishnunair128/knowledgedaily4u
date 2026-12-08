@@ -23,7 +23,8 @@ let S=Object.assign({units:"metric",sex:"f",age:30,ht:165,wt:75,gw:65,act:1.375,
 const today=new Date().toDateString();
 let D=ld("lp2_d");if(!D||D.d!==today)D={d:today,log:[],water:0,hab:[]};
 const dkey=()=>new Date().toLocaleDateString("en-CA");
-const save=()=>{sv("lp2_s",S);sv("lp2_d",D);try{const t=D.log.reduce((a,x)=>{a.k+=x.k*x.q;a.p+=x.p*x.q;a.c+=x.c*x.q;a.f+=x.f*x.q;return a},{k:0,p:0,c:0,f:0}),H=ld("lp2_h")||{};
+let initialRender=true;
+const save=()=>{if(initialRender)return;sv("lp2_s",S);sv("lp2_d",D);try{const t=D.log.reduce((a,x)=>{a.k+=x.k*x.q;a.p+=x.p*x.q;a.c+=x.c*x.q;a.f+=x.f*x.q;return a},{k:0,p:0,c:0,f:0}),H=ld("lp2_h")||{};
 if(D.log.length||D.water||(D.wk||[]).length||D.hab.length){H[dkey()]={k:Math.round(t.k),p:Math.round(t.p),c:Math.round(t.c),f:Math.round(t.f),w:D.water,wk:(D.wk||[]).length,b:D.burn||0,h:D.hab.length,t:(cur&&cur.k)||0}}
 const ks=Object.keys(H).sort();while(ks.length>400)delete H[ks.shift()];sv("lp2_h",H);
 const sig=JSON.stringify([S,D,H]);if(localStorage.getItem("lp2_sig")===sig)return;localStorage.setItem("lp2_sig",sig);localStorage.setItem("lp2_u",String(Date.now()));window.dispatchEvent(new Event("lp-saved"))}catch(e){}};
@@ -75,7 +76,7 @@ const tot=()=>D.log.reduce((t,x)=>{t.k+=x.k*x.q;t.p+=x.p*x.q;t.c+=x.c*x.q;t.f+=x
 function renderDay(){
 $("list").innerHTML=D.log.map((x,i)=>`<div class="item"><span>${esc(x.n)}<br><span class="small" style="color:var(--mut)">${Math.round(x.k)} kcal per serving</span></span><span class="qty"><button aria-label="Fewer ${esc(x.n)}" data-a="-" data-i="${i}">−</button><b>${x.q}</b><button aria-label="More ${esc(x.n)}" data-a="+" data-i="${i}">+</button></span><b>${Math.round(x.k*x.q)}</b></div>`).join("");
 $("none").hidden=D.log.length>0;
-const t=tot(),d=cur,exb=D.burn||0,rem=d.k-t.k+exb,fr=Math.min(1,t.k/(d.k+exb));$("bn").textContent=exb?"Exercise added today: "+exb+" kcal.":"These are rough estimates, so many people only eat back about half of what they burn.";renderWk();window.dispatchEvent(new Event("lp-render"));
+const t=tot(),d=cur,exb=D.burn||0,rem=d.k-t.k+exb,fr=Math.min(1,t.k/(d.k+exb));$("bn").textContent=exb?"Exercise added today: "+exb+" kcal.":"These are rough estimates, so many people only eat back about half of what they burn.";renderWk();
 arc("lr",0,fr);$("lr").style.stroke=rem<0?"var(--p)":"var(--brand)";
 $("left").textContent=Math.abs(Math.round(rem)).toLocaleString();$("leftl").textContent=rem<0?"kcal over":"kcal left";
 $("prog").innerHTML=[["Protein","p",d.p,"var(--p)"],["Carbs","c",d.c,"var(--c)"],["Fat","f",d.f,"var(--f)"]].map(m=>`<div class="row"><div class="top"><span>${m[0]}</span><span><b>${Math.round(t[m[1]])}</b> / ${m[2]} g</span></div><div class="bar"><i style="width:${Math.min(100,t[m[1]]/m[2]*100)}%;background:${m[3]}"></i></div></div>`).join("");
@@ -83,7 +84,7 @@ $("water").innerHTML=Array.from({length:8},(_,i)=>`<button class="${i<D.water?"o
 $("wn").textContent=D.water+" of 8 glasses"+(D.water>=8?". Well done!":"");
 $("hab").innerHTML=HAB.map((h,i)=>`<label class="${D.hab.includes(i)?"done":""}"><input type="checkbox" data-h="${i}" ${D.hab.includes(i)?"checked":""}>${h}</label>`).join("");
 $("hn").textContent=D.hab.length+" of "+HAB.length+" done today"+(D.hab.length===HAB.length?". Great day!":"");
-save()}
+save();window.dispatchEvent(new Event("lp-render"))}
 function addItem(n,k,p,c,f){bumpFav(n,k,p,c,f);const e=D.log.find(x=>x.n===n);if(e)e.q++;else D.log.push({n,k,p,c,f,q:1});toast("Added "+n+", "+Math.round(k)+" kcal");renderDay()}
 
 function macroTab(){const m=MAC[tab],g=Math.min(m.max,cur[tab]||0);
@@ -172,7 +173,7 @@ const MF=[["Carbs make you fat, so low-carb is the only way to lose weight.","He
 ["Sleep has nothing to do with weight loss.","Short sleep made dieters lose less fat.","In a small randomised study of 10 adults eating the same reduced-calorie diet, sleeping 5.5 hours instead of 8.5 hours cut the share of weight lost as fat by 55% and increased hunger. It was a small, short study, but it fits our advice to aim for 7 to 9 hours.","Nedeltcheva AV et al. Annals of Internal Medicine, 2010;153(7):435–441.",[["Read the paper","https://doi.org/10.7326/0003-4819-153-7-201010050-00006"],["PubMed","https://pubmed.ncbi.nlm.nih.gov/20921542/"]]],
 ["Doing crunches burns belly fat.","You cannot choose where your body loses fat.","In a randomised study of 24 adults, six weeks of abdominal exercise did not change belly fat or waist size, although ab strength and endurance improved. Fat comes off from all over when you eat fewer calories than you burn.","Vispute SS et al. Journal of Strength and Conditioning Research, 2011;25(9):2559–2564.",[["Read the paper","https://doi.org/10.1519/JSC.0b013e3181fb4a46"],["PubMed","https://pubmed.ncbi.nlm.nih.gov/21804427/"]]]];
 $("mf").innerHTML=MF.map(x=>`<details><summary><span class="tagm">Myth</span>${x[0]}</summary><p style="margin:12px 0 6px"><span class="tagf">Fact</span><b>${x[1]}</b></p><p class="small" style="color:var(--mut);margin:0 0 8px">${x[2]}</p><p class="src" style="margin:0"><b>Source:</b> ${x[3]} ${x[4].map(l=>`<a href="${l[1]}" target="_blank" rel="noopener">${l[0]}</a>`).join(" · ")}</p></details>`).join("");
-buildControls();render();gate();renderPlus();
+buildControls();render();gate();renderPlus();initialRender=false;
 
 (function(){
 if(!document.getElementById("pcards"))return;
@@ -192,7 +193,7 @@ $("pcards").innerHTML=card("Average daily calories",n?avg.toLocaleString()+" kca
 +card("Habits done",any?Math.round(sum(e=>e.h||0)/any/HAB.length*100)+"%":"No data","Average per logged day")
 +card("Weight change",wch===null?"Not enough data":fD(wch),"Log weight on the Progress page (Plus)");
 const Wd=600,Ht=190,P=26,mx=Math.max(tg,...rows.map(r=>r[1]?r[1].k:0),100)*1.12,bw=(Wd-2*P)/R,ty=Ht-26-tg/mx*(Ht-44);
-$("pc1").innerHTML=rows.map((r,i)=>{if(!r[1]||!r[1].k)return"";const h=r[1].k/mx*(Ht-44);return`<rect x="${P+i*bw+bw*.15}" y="${Ht-26-h}" width="${bw*.7}" height="${h}" rx="3" style="fill:${r[1].k>tg*1.1?"var(--p)":"var(--brand)"}"><title>${fd(r[0])}: ${r[1].k} kcal</title></rect>`}).join("")
+$("pc1").innerHTML=rows.map((r,i)=>{if(!r[1]||!r[1].k)return"";const h=r[1].k/mx*(Ht-44);const high=tg>0&&r[1].k>tg*1.1;return`<rect x="${P+i*bw+bw*.15}" y="${Ht-26-h}" width="${bw*.7}" height="${h}" rx="3" style="fill:${high?"var(--p)":"var(--brand)"};stroke:${high?"var(--ink)":"none"}" stroke-dasharray="3 3"><title>${fd(r[0])}: ${r[1].k} kcal</title></rect>`}).join("")
 +(tg?`<line x1="${P}" x2="${Wd-P}" y1="${ty}" y2="${ty}" stroke-width="2" stroke-dasharray="6 5" style="stroke:var(--c)"/><text x="${Wd-P}" y="${ty-5}" text-anchor="end" font-size="11" style="fill:var(--mut)">Target ${tg}</text>`:"")
 +`<text x="${P}" y="${Ht-8}" font-size="11" style="fill:var(--mut)">${fd(ds[0])}</text><text x="${Wd-P}" y="${Ht-8}" text-anchor="end" font-size="11" style="fill:var(--mut)">${fd(ds[ds.length-1])}</text>`;
 if(wd.length>1){const ws=wd.map(x=>x.w),mn=Math.min(...ws)-1,mw=Math.max(...ws)+1,pt=wd.map((x,i)=>[P+i*(Wd-2*P)/(wd.length-1),Ht-30-(x.w-mn)/(mw-mn)*(Ht-56)]);
@@ -211,7 +212,6 @@ window.addEventListener("lp-auth",an);an();perf();
 })();
 
 const LPdays=n=>{const a=[];for(let i=n-1;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);a.push(d.toLocaleDateString("en-CA"))}return a};
-const LPcard=(l,b,s,sz)=>`<div class="card"><div class="small" style="color:var(--mut)">${l}</div><div class="big" style="font-size:${sz||"2.1rem"};margin:4px 0">${b}</div><div class="small" style="color:var(--mut)">${s}</div></div>`;
 window.LPstats=n=>{const H=ld("lp2_h")||{},Wt=ld("lp2_w")||[],lim=n?LPdays(n)[0]:"";
 const all=Object.keys(H).filter(k=>k>=lim).sort(),lg=all.filter(k=>H[k].k>0),sum=f=>all.reduce((a,k)=>a+(f(H[k])||0),0);
 let streak=0;{const ds=LPdays(400).reverse();let i=(H[ds[0]]&&H[ds[0]].k>0)?0:1;for(;i<ds.length;i++){const e=H[ds[i]];if(e&&e.k>0)streak++;else break}}
@@ -227,34 +227,86 @@ const dt=t=>new Date(t).toLocaleDateString("en-IN",{day:"numeric",month:"short",
 function draw(){const p=prof();
 if(!p){a.innerHTML=`<div class="card"><h2 style="margin-top:0">Sign in to see your profile</h2><p>Create a free account to save your progress and see it on every device.</p><p style="margin:0"><button class="add" id="ai">Sign in</button><button class="add ghosta" id="au">Sign up</button></p></div>`;$("ai").onclick=()=>window.dispatchEvent(new CustomEvent("lp-open",{detail:"in"}));$("au").onclick=()=>window.dispatchEvent(new CustomEvent("lp-open",{detail:"up"}));return}
 const st=LPstats(0),pe=plusExp(),since=p.since&&!isNaN(new Date(p.since))?dt(p.since):"";
-const prow=[row("Age",S.age+" years"),row("Sex",S.sex==="m"?"Male":"Female"),row("Height",fH(S.ht)),row("Weight",fK(S.wt)),S.goal!=="maintain"?row("Goal weight",fK(S.gw)):"",row("Goal",GL[S.goal]||""),row("Activity",AL[String(S.act)]||""),row("Daily target",cur.k.toLocaleString()+" kcal"),row("Protein, carbs, fat",cur.p+" g, "+cur.c+" g, "+cur.f+" g")].join("");
+const prow=S.onboarding==="skipped"?"<p>You skipped the general calculator during setup.</p>":[row("Age",S.age+" years"),row("Sex",S.sex==="m"?"Male":"Female"),row("Height",fH(S.ht)),row("Weight",fK(S.wt)),S.goal!=="maintain"?row("Goal weight",fK(S.gw)):"",row("Goal",GL[S.goal]||""),row("Activity",AL[String(S.act)]||""),row("Daily target",cur.k.toLocaleString()+" kcal"),row("Protein, carbs, fat",cur.p+" g, "+cur.c+" g, "+cur.f+" g")].join("");
 const perf=[row("Days logged",st.logged),row("Current streak",st.streak+" day"+(st.streak===1?"":"s")),row("Longest streak",st.best+" day"+(st.best===1?"":"s")),row("Average daily calories",st.logged?st.avg.toLocaleString()+" kcal":"No data"),row("Workouts logged",st.wk),row("Calories burned",st.burn.toLocaleString()+" kcal"),row("Water per day",st.days?st.water.toFixed(1)+" glasses":"No data"),row("Habits completed",st.days?st.habit+"%":"No data"),row("Daily check-ins",(()=>{const ci=ld("lp2_ci")||{},k=Object.keys(ci),g=k.filter(x=>ci[x].mood>=4).length;return k.length?k.length+" ("+g+" feeling good)":"None yet"})()),row("Weight change",st.wn>1?fD(st.wLast-st.wFirst):"Not enough data")].join("");
 a.innerHTML=`<div class="card" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">${p.photo?`<img src="${esc(p.photo)}" alt="" referrerpolicy="no-referrer" style="width:72px;height:72px;border-radius:50%">`:""}<div><h2 style="margin:0">${esc(p.name||"Your account")}</h2><div style="color:var(--mut)">${esc(p.email)}</div><div class="small" style="color:var(--mut)">Signed in with Google${since?" · Member since "+since:""}</div></div><div style="margin-left:auto">${pe?`<span class="tagp">Plus until ${dt(pe)}</span>`:`<span class="tagf">Free plan</span> <a href="plus.html">Upgrade</a>`}</div></div>
-<div class="eq" style="margin-top:16px"><div class="card"><h3>Your profile</h3>${prow}<p class="small" style="color:var(--mut);margin:10px 0 0">Change these on the Calculator page.</p></div><div class="card"><h3>Your performance to date</h3>${perf}</div></div>
+<div class="eq" style="margin-top:16px"><div class="card"><h3>Your profile</h3>${prow}<p class="small"><a class="text-link" href="setup.html">${S.onboarding==="complete"?"Edit your calculator profile":"Set up your calculator profile"}</a></p></div><div class="card"><h3>Your performance to date</h3>${perf}</div></div>
 <p style="margin-top:16px"><a class="add" href="performance.html">See charts and history</a><button class="add ghosta" data-ci>Daily check-in</button><button class="add ghosta" id="aso">Sign out</button></p>`;
 $("aso").onclick=()=>window.dispatchEvent(new Event("lp-signout"))}
 window.addEventListener("lp-auth",draw);draw();
 })();
 (function(){
-const h=document.getElementById("hero1");if(!h)return;const orig=h.innerHTML;
-function draw(){const u=window.__lpUser||ld("lp_prof"),fh=$("feath"),bs=$("bandsec");
-if(fh)fh.textContent=u?"Jump back in":"Everything in one place";if(bs)bs.hidden=!!(u&&plusExp());
-if(!u){h.innerHTML=orig;return}
-const st=LPstats(7),nm=esc((u.displayName||u.name||"there").split(" ")[0]);
-h.innerHTML=`<h1>Welcome back, ${nm}.</h1><p class="lead">Here is how your last 7 days went.</p><div class="pg" style="margin:16px 0">`
-+LPcard("Average daily calories",st.logged?st.avg.toLocaleString()+" kcal":"No data","Target "+cur.k.toLocaleString()+" kcal")
-+LPcard("Current streak",st.streak+" day"+(st.streak===1?"":"s"),st.logged+" of 7 days logged")
-+LPcard("Workouts",st.wk,st.burn.toLocaleString()+" kcal burned")
-+LPcard("Today",Math.round(tot().k).toLocaleString()+" kcal","of "+cur.k.toLocaleString()+" kcal target")
-+LPcard("Weight",fK(S.wt),S.goal==="maintain"?"Maintaining":"Goal "+fK(S.gw),"1.5rem")
-+`</div><p><a class="add" href="food.html">Log today’s food</a><a class="add ghosta" href="performance.html">See full performance</a><a class="add ghosta" href="account.html">My account</a><button class="add ghosta" data-ci>Daily check-in</button></p>`}
-window.addEventListener("lp-auth",draw);draw();
+const hero=document.getElementById("hero1");
+if(!hero)return;
+const welcome=hero.innerHTML;
+const tools=document.querySelectorAll(".home-tools");
+function draw(){
+  const user=window.__lpUser;
+  $("bandsec").hidden=!!user;
+  for(const section of tools)section.hidden=!!user;
+  if(!user){hero.innerHTML=welcome;return}
+
+  const stats=LPstats(7);
+  const history=ld("lp2_h")||{};
+  const name=esc((user.displayName||"there").split(" ")[0]);
+  const complete=S.onboarding==="complete";
+  const skipped=S.onboarding==="skipped";
+  const loggedToday=tot().k>0;
+  const weekday=new Intl.DateTimeFormat(undefined,{weekday:"short"});
+  const week=LPdays(7).map(day=>{
+    const label=weekday.format(new Date(day+"T12:00:00"));
+    const logged=history[day]?.k>0;
+    return `<li class="${logged?"logged":""}" aria-label="${esc(label)}: ${logged?"food logged":"no food logged"}"><span aria-hidden="true">${esc(label)}</span><i aria-hidden="true">${logged?"✓":"–"}</i></li>`;
+  }).join("");
+  const weekCard=`<div class="card"><h2>The last 7 days</h2>
+    <strong class="dash-stat">${stats.logged}/7</strong><p>Days with food logged</p>
+    <ol class="dash-week" aria-label="Food logging over the last seven days">${week}</ol></div>`;
+
+  let title, description, action, side, summary="";
+  if(!stats.logged){
+    title="Start with one meal";
+    description="Log something you ate today. Your dashboard will start showing patterns as you add entries.";
+    action='<a class="add" href="food.html">Log your first meal</a>';
+    side=complete
+      ? `<div class="card"><h2>Your starting estimate</h2><strong class="dash-stat">${cur.k.toLocaleString()}</strong><p>kcal per day</p><a class="text-link" href="calculator.html">View calories and macros →</a></div>`
+      : `<div class="card"><h2>${skipped?"Explore your tools":"Set up your plan"}</h2><p>${skipped?"Follow a guide for food logging, movement or daily check-ins.":"Add your measurements, activity and goals to see your starting estimate."}</p><a class="text-link" href="${skipped?"guide.html":"setup.html"}">${skipped?"Open how-to guides":"Continue setup"} →</a></div>`;
+  }else if(stats.logged<5){
+    title="Build your routine";
+    description=`You logged food on ${stats.logged} of the last 7 days. ${loggedToday?"Today’s entry is in.":"Log a meal today to add to your week."}`;
+    action=`<a class="add" href="${loggedToday?"progress.html":"food.html"}">${loggedToday?"Log water and habits":"Log a meal today"}</a>`;
+    side=weekCard;
+  }else{
+    title="Review your week";
+    description=`You logged food on ${stats.logged} of the last 7 days. Open your charts to see how those days compare.`;
+    action='<a class="add" href="performance.html">See my performance</a>';
+    side=weekCard;
+    summary=`<div class="dash-summary">
+      <div class="card"><strong>${stats.streak} ${stats.streak===1?"day":"days"}</strong><span>Current food log streak</span></div>
+      <div class="card"><strong>${stats.avg.toLocaleString()} kcal</strong><span>Average on logged days</span></div>
+      <div class="card"><strong>${stats.wk}</strong><span>Workouts logged this week</span></div></div>`;
+  }
+  hero.innerHTML=`<h1>Welcome, ${name}.</h1><div class="dash-layout">
+    <div class="card dash-main"><h2>${title}</h2><p>${description}</p>${action}</div>${side}</div>${summary}
+    <p class="action-row"><a class="text-link" href="food.html">Food log</a><a class="text-link" href="performance.html">Performance</a><a class="text-link" href="account.html">My account</a>
+    <button class="menu" data-ci>Daily check-in</button></p>`;
+}
+window.addEventListener("lp-auth",draw);
+window.addEventListener("lp-render",draw);
+draw();
 })();
 
 // ---- signed-in vs signed-out layer on every page ----
 function bumpFav(n,k,p,c,f){try{const F=ld("lp2_fav")||{};F[n]=F[n]||{k:k,p:p,c:c,f:f,n:0};F[n].n++;const ks=Object.keys(F).sort((x,y)=>F[y].n-F[x].n);ks.slice(30).forEach(x=>delete F[x]);sv("lp2_fav",F);localStorage.setItem("lp2_u",String(Date.now()))}catch(e){}}
+const learnMenu=[...document.querySelectorAll("#menud h3")].find(title=>title.textContent==="Learn");
+if(learnMenu){
+  const link=document.createElement("a");
+  link.href="guide.html";
+  link.innerHTML="<b>How-to guides</b><span>Step-by-step help</span>";
+  if(document.body.dataset.p==="guide")link.setAttribute("aria-current","page");
+  learnMenu.after(link);
+}
 const LPin=()=>!!(window.__lpUser||ld("lp_prof"));
-const NOBAR=["privacy-policy","terms-and-conditions","cancellation-and-refund","shipping-and-exchange","contact-us","suggestions"],GUEST=["calculator","food","move","meals","progress","performance"];
+const NOBAR=["privacy-policy","terms-and-conditions","cancellation-and-refund","shipping-and-exchange","contact-us","suggestions","index","setup","guide"],GUEST=["calculator","food","move","meals","progress","performance"];
 function LPlayer(){const inn=LPin(),slug=document.body.dataset.p||"",main=document.getElementById("top");
 document.body.classList.toggle("in",inn);document.body.classList.toggle("out",!inn);if(!main)return;
 let bar=document.getElementById("lpbar");if(!bar){bar=document.createElement("div");bar.id="lpbar";main.before(bar)}
