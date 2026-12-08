@@ -13,19 +13,23 @@
 </script>
 <link rel="icon" type="image/png" sizes="96x96" href="lean-plate-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=DM+Sans:wght@400;500;700&family=Instrument+Serif&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=leanplate-food-search"></head><body data-p="index"><div class="wrap">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=leanplate-meal-hero"></head><body data-p="index"><div class="wrap">
 <nav><a class="logo" href="./"><img src="lean-plate-logo.jpg" width="640" height="640" alt="Lean Plate"></a><div class="navr"><button class="menu" id="menub" aria-haspopup="dialog">Menu</button><button class="icon" id="tg" aria-label="Switch light and dark mode">◐</button></div></nav>
 <dialog id="menud" class="menud"><div class="mh"><span>Menu</span><button class="icon" data-close aria-label="Close menu">×</button></div><div class="mg"><div><h3>Plan</h3><a href="calculator.html"><b>Calculator</b><span>Your calories, TDEE and macros</span></a><a href="meals.html"><b>Meals</b><span>Meal ideas for your day</span></a></div><div><h3>Track</h3><a href="food.html"><b>Food log</b><span>Search foods and log your day</span></a><a href="move.html"><b>Move</b><span>Workouts and calories burned</span></a><a href="progress.html"><b>Progress</b><span>Health check, weight and habits</span></a><a href="performance.html"><b>Performance</b><span>Your charts and streaks</span></a></div><div><h3>Learn</h3><a href="macros.html"><b>Macros</b><span>Protein, carbs and fat</span></a><a href="myths.html"><b>Myths and facts</b><span>Checked against research</span></a><a href="faq.html"><b>FAQ</b><span>Common questions</span></a></div><div><h3>More</h3><a href="./" aria-current="page"><b>Home</b><span>The start page</span></a><a href="plus.html"><b>Lean Plate Plus</b><span>Plans from ₹9</span></a><a href="account.html"><b>My account</b><span>Your profile and progress</span></a><a href="suggestions.html"><b>Suggestions</b><span>Tell us what to build next</span></a><a href="https://www.instagram.com/leanplateapp/" target="_blank" rel="noopener noreferrer"><b>Instagram</b><span>@leanplateapp</span></a></div></div></dialog>
 <main id="top">
 <header class="hero1" id="hero1">
-  <div class="home-copy">
-    <h1>Healthy habits, within reach.</h1>
-    <p class="lead">Plan meals, look up everyday Indian foods, and track your habits with free tools.</p>
+  <div class="home-cover">
+    <img class="home-cover-photo" src="meal-hero.jpg" width="1672" height="941" fetchpriority="high" alt="">
+    <div class="home-copy">
+      <h1>Healthy habits, within reach.</h1>
+      <p class="lead">Free tools to plan meals, look up everyday Indian food, and track your habits.</p>
+      <a class="add home-cover-action" href="#home-food-search">Try the free tools</a>
+    </div>
   </div>
 </header>
 <section class="home-tools" aria-labelledby="feath">
-  <form class="home-search" id="home-food-search" action="food.html" method="get" role="search">
+  <form class="home-search" id="home-food-search" tabindex="-1" action="food.html" method="get" role="search">
     <h2 id="feath"><label for="home-food-query">Look up a food</label></h2>
     <div class="home-search-entry">
       <input type="search" id="home-food-query" name="q" placeholder="Try roti, dal or biryani" autocomplete="off" maxlength="80" required>
@@ -75,6 +79,7 @@
     <li><a href="move.html">Exercise calorie calculator</a></li>
     <li><a href="progress.html">BMI and habit tracking tools</a></li>
     <li><a href="faq.html">Nutrition FAQ</a></li>
+    <li><a href="myths.html">Indian food myths</a></li>
   </ul>
 </details>
 <div class="home-notes">
