@@ -196,17 +196,35 @@ b.onclick=()=>open();p.querySelector("#chx").onclick=()=>{p.hidden=true;b.hidden
   }, { capture: true });
 })();
 
-/* ---------- automatic upgrade after payment ---------- */
-(function(){
-const pc=document.getElementById("paycard"),note=t=>{const m=document.getElementById("pmsg");if(m)m.textContent=t};
-const ui=()=>{if(!pc)return;const pay=!!window.LP_PAY,u=window.__lpUser||null;document.getElementById("payauto").hidden=!(pay&&u);document.getElementById("paycode").hidden=pay;document.getElementById("paynote").hidden=!(pay&&!u)};
-const done=()=>{renderPlus();gate();window.dispatchEvent(new Event("lp-render"))};
-if(pc){ui();window.addEventListener("lp-auth",ui);
-document.getElementById("pclaim").onclick=async()=>{const v=document.getElementById("pid").value.trim();if(!/^pay_[A-Za-z0-9]{8,30}$/.test(v)){note("That does not look like a payment ID. It starts with pay_.");return}
-if(!window.LPclaim){note("Please try again in a moment.");return}note("Checking with Razorpay...");const r=await window.LPclaim(v);if(r.error)note(r.error);else{note("Done! Your plan is now active.");done()}};
-document.getElementById("prefresh").onclick=async()=>{note("Checking...");if(window.LPrefreshPlan)await window.LPrefreshPlan();done();note(plusExp()?"Your plan is active.":"No payment found yet. It can take a minute. If you paid with a different email, use Verify my payment.")}}
-function poll(){let n=0;const iv=setInterval(async()=>{n++;if(window.LPrefreshPlan)await window.LPrefreshPlan();if(plusExp()){clearInterval(iv);done();toast("Plus is active. Thank you!")}else if(n>45)clearInterval(iv)},8000)}
-document.addEventListener("click",ev=>{const a=ev.target.closest('a[href^="https://rzp.io"]');if(!a||!window.LP_PAY)return;
-if(!LPin()){ev.preventDefault();toast("Please sign up or sign in first, so we can upgrade you automatically.");window.dispatchEvent(new CustomEvent("lp-open",{detail:"up"}));return}
-toast("After you pay, come back here. Your plan upgrades automatically.");poll()});
+/* ---------- verified Plus status ---------- */
+(() => {
+  const refresh = document.getElementById("prefresh");
+  if (!refresh) return;
+  const note = document.getElementById("pmsg");
+  const controls = document.getElementById("payauto");
+  const signIn = document.getElementById("paynote");
+  const update = () => {
+    const signedIn = Boolean(window.__lpUser);
+    controls.hidden = !signedIn;
+    signIn.hidden = signedIn;
+    note.textContent = "";
+  };
+  update();
+  window.addEventListener("lp-auth", update);
+  refresh.onclick = async () => {
+    const account = window.__lpUser;
+    if (!account) return;
+    refresh.disabled = true;
+    note.textContent = "Checking your Plus status…";
+    try {
+      const active = await window.LPrefreshPlan?.();
+      if (window.__lpUser !== account) return;
+      renderPlus();
+      note.textContent = active === true ? "Your Plus plan is active."
+        : active === false ? "No active Plus plan was found for this account."
+          : "Couldn’t check Plus right now. Try again in a moment.";
+    } finally {
+      refresh.disabled = false;
+    }
+  };
 })();

@@ -5,7 +5,6 @@ const CFG={apiKey:"AIzaSyAFibTZCROLP67UxEnW7ytA_iO_S-WhgeQ",authDomain:"knowledg
 const app=initializeApp(CFG),auth=getAuth(app),db=getFirestore(app);
 const LS=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const PAY_URL="https://leanplate-pay.vishnunair128-99e.workers.dev";
-window.LP_PAY=!!PAY_URL;
 let user=null,timer=null,mode=null;
 function mk(t,c){const b=document.createElement("button");b.className=c;b.style.cssText="padding:7px 14px;font-size:.9rem;margin:0";b.textContent=t;return b}
 const box=document.createElement("span");box.className="auth-actions";
@@ -17,13 +16,33 @@ function ui(){bIn.hidden=bUp.hidden=!!user;bOut.hidden=chip.hidden=!user;
 if(user){const n=(user.displayName||user.email||"you").split(" ")[0].replace(/[<>&"]/g,"");
 chip.innerHTML=(user.photoURL?'<img src="'+user.photoURL.replace(/"/g,"")+'" alt="" referrerpolicy="no-referrer" style="width:26px;height:26px;border-radius:50%">':'<span style="width:26px;height:26px;border-radius:50%;background:var(--brand);color:var(--bt);display:inline-flex;align-items:center;justify-content:center">'+(n[0]||"?").toUpperCase()+'</span>')+"<span>"+n+"</span>";
 try{localStorage.setItem("lp_prof",JSON.stringify({name:user.displayName||"",email:user.email||"",photo:user.photoURL||"",since:(user.metadata&&user.metadata.creationTime)||""}))}catch(e){}}}
-async function refreshPlan(){if(!PAY_URL||!user)return;
-try{const t=await user.getIdToken(),r=await fetch(PAY_URL+"/plan",{headers:{Authorization:"Bearer "+t}});if(!r.ok)return;const j=await r.json(),cur=LS("lp2_plus"),exp=+j.exp||0;let ch=false;
-if(exp>Date.now()){if(!cur||cur.exp!==exp){localStorage.setItem("lp2_plus",JSON.stringify({exp:exp,src:"paid"}));ch=true}}else if(cur){localStorage.removeItem("lp2_plus");ch=true}
-if(ch){if(window.gate)gate();if(window.renderPlus)renderPlus();window.dispatchEvent(new Event("lp-render"))}}catch(e){}}
-window.LPrefreshPlan=refreshPlan;
-window.LPclaim=async pid=>{if(!user)return{error:"Please sign in first."};if(!PAY_URL)return{error:"Automatic upgrades are not switched on yet."};
-try{const t=await user.getIdToken(),r=await fetch(PAY_URL+"/claim",{method:"POST",headers:{Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify({payment_id:pid})}),j=await r.json();if(!r.ok)return{error:j.error||"We could not verify that payment."};await refreshPlan();return{ok:true,exp:j.exp}}catch(e){return{error:"Network problem. Please try again."}}};
+async function refreshPlan() {
+  const account = user;
+  if (!account) return null;
+  try {
+    const token = await account.getIdToken();
+    const response = await fetch(PAY_URL + "/plan", {headers:{Authorization:"Bearer " + token}});
+    if (!response.ok) return null;
+    const {exp} = await response.json();
+    if (user !== account || !Number.isFinite(exp) || exp < 0) return null;
+    const stored = LS("lp2_plus");
+    const active = exp > Date.now();
+    if (active && stored?.exp !== exp) {
+      localStorage.setItem("lp2_plus", JSON.stringify({exp, src:"paid"}));
+    } else if (!active && stored) {
+      localStorage.removeItem("lp2_plus");
+    } else {
+      return active;
+    }
+    if (typeof gate === "function") gate();
+    if (typeof renderPlus === "function") renderPlus();
+    window.dispatchEvent(new Event("lp-render"));
+    return active;
+  } catch {
+    return null;
+  }
+}
+window.LPrefreshPlan = refreshPlan;
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&user)refreshPlan()});
 function announce(){window.__lpUser=user;window.dispatchEvent(new CustomEvent("lp-auth",{detail:user}))}
 function openDlg(m){const up=m==="up";
