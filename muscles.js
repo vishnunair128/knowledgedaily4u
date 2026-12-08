@@ -1,35 +1,21 @@
+// Hotspot centers in the cropped artwork's 195 × 346 coordinate space.
 const front = {
-  "Shoulders": [
-    "28% 24%, 40% 20%, 35% 32%, 24% 37%, 25% 30%",
-    "72% 24%, 60% 20%, 65% 32%, 76% 37%, 75% 30%",
-  ],
-  "Chest": ["41% 21%, 50% 24%, 59% 21%, 64% 35%, 55% 38%, 45% 38%, 36% 35%"],
-  "Biceps": [
-    "23% 39%, 33% 34%, 28% 44%, 24% 51%, 18% 50%",
-    "77% 39%, 67% 34%, 72% 44%, 76% 51%, 82% 50%",
-  ],
-  "Core": ["42% 40%, 58% 40%, 63% 52%, 55% 59%, 50% 61%, 45% 59%, 37% 52%"],
-  "Quads": [
-    "36% 55%, 47% 61%, 46% 73%, 43% 81%, 38% 80%, 34% 67%",
-    "64% 55%, 53% 61%, 54% 73%, 57% 81%, 62% 80%, 66% 67%",
-  ],
-  "Calves": [
-    "39% 83%, 45% 83%, 44% 94%, 41% 94%",
-    "61% 83%, 55% 83%, 56% 94%, 59% 94%",
-  ],
+  "Shoulders": [63, 70],
+  "Chest": [121, 89],
+  "Biceps": [54, 108],
+  "Core": [100, 138],
+  "Quads": [77, 202],
 };
 const back = {
-  "Shoulders": front.Shoulders,
-  "Upper back": ["43% 18%, 50% 16%, 57% 18%, 65% 34%, 56% 41%, 44% 41%, 35% 34%"],
-  "Triceps": front.Biceps,
-  "Lower back": ["39% 39%, 45% 43%, 55% 43%, 61% 39%, 62% 50%, 50% 54%, 38% 50%"],
-  "Glutes": ["36% 52%, 50% 55%, 64% 52%, 66% 61%, 56% 65%, 50% 63%, 44% 65%, 34% 61%"],
-  "Hamstrings": [
-    "34% 64%, 46% 67%, 44% 79%, 39% 81%, 36% 76%",
-    "66% 64%, 54% 67%, 56% 79%, 61% 81%, 64% 76%",
-  ],
-  "Calves": front.Calves,
+  "Shoulders": [129, 78],
+  "Upper back": [94, 91],
+  "Triceps": [53, 116],
+  "Lower back": [99, 142],
+  "Glutes": [120, 169],
+  "Hamstrings": [81, 214],
+  "Calves": [118, 275],
 };
+
 const form = document.querySelector("#muscle-controls");
 const map = document.querySelector("#muscle-map");
 const muscles = document.querySelector("#muscle-options");
@@ -42,32 +28,16 @@ const groups = [...new Set([...Object.keys(front), ...Object.keys(back)])];
 let side = "front";
 let selected = "";
 
-function button(name, extra = {}) {
+function button(name, position) {
   const element = document.createElement("button");
   element.type = "button";
   element.dataset.muscle = name;
   element.setAttribute("aria-pressed", "false");
-  if (extra.points) {
-    const vertices = extra.points.split(",").map(point => point.match(/\d+/g).map(Number));
-    const xs = vertices.map(([x]) => x);
-    const ys = vertices.map(([, y]) => y);
-    const left = Math.min(...xs);
-    const top = Math.min(...ys);
-    const width = Math.max(...xs) - left;
-    const height = Math.max(...ys) - top;
-    Object.assign(element.style, {
-      inset: "auto",
-      left: left + "%",
-      top: top + "%",
-      width: width + "%",
-      height: height + "%",
-      clipPath: `polygon(${vertices.map(([x, y]) => `${(x - left) / width * 100}% ${(y - top) / height * 100}%`).join(",")})`,
-    });
+  if (position) {
+    const [x, y] = position;
+    element.style.left = `${x / 195 * 100}%`;
+    element.style.top = `${y / 346 * 100}%`;
     element.setAttribute("aria-label", name);
-    if (extra.duplicate) {
-      element.tabIndex = -1;
-      element.setAttribute("aria-hidden", "true");
-    }
   } else {
     element.textContent = name || "All muscles";
   }
@@ -94,9 +64,10 @@ function drawMap() {
   map.querySelectorAll("button").forEach(element => element.remove());
   const regions = side === "front" ? front : back;
   map.setAttribute("aria-label", `Body map, ${side} view`);
-  for (const [name, shapes] of Object.entries(regions)) {
-    map.append(...shapes.map((points, index) => button(name, { points, duplicate: index > 0 })));
+  for (const image of map.querySelectorAll("[data-anatomy-view]")) {
+    image.hidden = image.dataset.anatomyView !== side;
   }
+  for (const [name, position] of Object.entries(regions)) map.append(button(name, position));
   for (const view of views) view.setAttribute("aria-pressed", String(view.dataset.muscleView === side));
 }
 
