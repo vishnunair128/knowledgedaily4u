@@ -372,35 +372,52 @@ footer .fl a{margin:0}
 footer .fl a:hover{color:var(--ink)}
 
 /* Homepage */
-.home-tools{padding:0;max-width:720px}
 body[data-p="index"]:not(.setup-active) #top{padding-top:0}
 body[data-p="index"]:not(.setup-active)::before{
-  height:clamp(210px,33vw,390px);
-  background:color-mix(in srgb,var(--ink) 7%,transparent);
-  mask-position:right top;mask-size:min(72vw,860px) auto
+  height:clamp(215px,39vw,480px);
+  background:color-mix(in srgb,var(--ink) 9%,transparent);
+  mask-position:center bottom;mask-size:min(100%,1180px) auto
 }
 body[data-p="index"] .wrap > nav .nav-shortcuts{display:none}
-body[data-p="index"] .hero1{padding-block:clamp(42px,8vw,112px) clamp(32px,6vw,76px)}
+body[data-p="index"] .hero1{padding-block:clamp(48px,9vw,120px) clamp(18px,3vw,38px)}
+body[data-p="index"] .home-copy{text-align:center}
 body[data-p="index"] .hero1 .home-copy h1{
-  font-size:clamp(2.7rem,6.8vw,5.4rem);
-  margin-top:0;max-width:none;text-wrap:initial
+  font-size:clamp(2.9rem,6.25vw,5.1rem);line-height:1.02;
+  max-width:20ch;margin:0 auto 18px;letter-spacing:-.063em;text-wrap:balance
 }
-body[data-p="index"] .home-copy .lead{margin-bottom:25px;max-width:42ch}
-.home-tools h2,.home-notes h2{font-size:1.3rem;margin-bottom:10px}
-.home-tool-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
-.home-tool-list li{border-bottom:1px solid var(--line)}
+body[data-p="index"] .home-copy .lead{max-width:48ch;margin:0 auto;text-wrap:balance}
+.home-tools{padding:0;max-width:840px;margin-inline:auto}
+.home-tool-panel{
+  padding:clamp(18px,3vw,30px);
+  background:var(--surf);
+  border:1px solid var(--line);border-radius:22px;
+  box-shadow:0 22px 55px -40px #0007
+}
+.home-tool-panel h2{
+  margin:0 0 16px;
+  text-align:center;font-size:1.02rem;font-weight:700;letter-spacing:-.018em
+}
+.home-tool-list{
+  list-style:none;margin:0;padding:0;
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px
+}
 .home-tool-list a{
-  display:grid;grid-template-columns:minmax(120px,1fr) minmax(0,2fr) auto;
-  align-items:center;gap:10px;
-  padding:14px 0;color:var(--ink);text-decoration:none
+  min-height:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;
+  gap:3px 9px;align-items:start;
+  padding:12px 14px;border:1px solid var(--line);border-radius:11px;
+  color:var(--ink);text-decoration:none
 }
-.home-tool-list a::after{content:"→";color:var(--mut)}
-.home-tool-list a:hover strong{text-decoration:underline;text-underline-offset:.2em}
-.home-tool-list a span{color:var(--mut)}
-.home-related{margin-top:14px}
-.home-related .related-links{gap:8px 18px}
-.home-notes{max-width:720px;margin-top:clamp(32px,5vw,60px)}
-.home-notes > section{border-top:1px solid var(--line);padding:18px 0}
+.home-tool-list a::after{content:"→";grid-column:2;grid-row:1;color:var(--mut)}
+.home-tool-list a:hover{border-color:var(--mut);background:var(--bg)}
+.home-tool-list a span{grid-column:1 / -1;font-size:.87rem;color:var(--mut)}
+.home-related{margin-top:12px;text-align:center}
+.home-related .related-links{justify-content:center;gap:6px 18px;margin-top:6px}
+.home-notes{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 34px;
+  max-width:840px;margin:clamp(28px,5vw,64px) auto 0
+}
+.home-notes > section{border-top:1px solid var(--line);padding:16px 0}
+.home-notes h2{font-size:1.24rem;margin-bottom:8px}
 .home-notes h2 span{display:inline-block;margin-left:6px;font:600 .78rem "DM Sans",sans-serif;color:var(--mut);vertical-align:middle}
 .home-notes p{color:var(--mut);margin-bottom:0}
 body[data-p="index"] .wrap > footer{margin-top:12px}
@@ -422,10 +439,11 @@ body[data-p="suggestions"] iframe{max-width:100%}
   .wrap > nav .navr{gap:6px}
   body[data-p]:not(.setup-active)::before{inset-block-start:67px;height:260px}
   body:not(.setup-active) main h1{font-size:clamp(2.35rem,11vw,3.75rem)}
-  body[data-p="index"] .hero1 .home-copy h1{font-size:clamp(2.45rem,10.5vw,3.85rem)}
-  .home-tool-list a{grid-template-columns:minmax(0,1fr) auto;gap:1px 12px}
-  .home-tool-list a span{grid-row:2;font-size:.9rem}
-  .home-tool-list a::after{grid-column:2;grid-row:1 / span 2}
+  body[data-p="index"] .hero1 .home-copy h1{font-size:clamp(2.55rem,10vw,3.9rem)}
+  .home-tool-list{grid-template-columns:1fr}
+  .home-tool-list a{gap:1px 12px}
+  .home-tool-list a span{grid-column:1;grid-row:2}
+  .home-tool-list a::after{grid-row:1 / span 2;align-self:center}
   .cmp th,.cmp td{padding-inline:8px}
   .cmp th:nth-child(n+2),.cmp td:nth-child(n+2){width:auto}
 }
