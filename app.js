@@ -96,13 +96,44 @@ const gre=document.getElementById("gr"),keep=gre?gre.value:g;
 $("mc").innerHTML=`<div><h3>${m.n}: ${m.k} kcal per gram</h3><p>${m.why}</p><p class="small" style="color:var(--mut)">Good sources: ${m.src}.</p><p>Your daily target: <b>${cur[tab]} g</b>, about ${Math.round(cur[tab]*m.k/cur.k*100)}% of your calories.</p></div><div><div class="small" style="color:var(--mut)">Try it: drag to pick grams</div><input type="range" id="gr" min="0" max="${m.max}" value="${keep}" style="margin:8px 0"><div class="big"><span id="gk">${Math.round(keep*m.k)}</span> <span style="font-size:1.1rem">kcal</span></div><div class="small" style="color:var(--mut)"><span id="gg">${keep}</span> g × ${m.k} kcal</div></div>`;
 $("gr").addEventListener("input",e=>{$("gg").textContent=e.target.value;$("gk").textContent=Math.round(e.target.value*m.k)})}
 
-function foodList(){const q=$("fs").value.toLowerCase().trim(),r=ALL.map((f,i)=>[f,i]).filter(x=>(cat==="all"||x[0].g===cat)&&(!q||(x[0].n+" "+x[0].s).toLowerCase().includes(q)));
+function findFoods(query,category="all"){
+  const q=query.toLowerCase().trim();
+  return ALL.map((food,index)=>[food,index]).filter(([food])=>
+    (category==="all"||food.g===category)&&(!q||(food.n+" "+food.s).toLowerCase().includes(q)));
+}
+function foodList(){const r=findFoods($("fs").value,cat);
 $("flist").innerHTML=r.length?r.map(x=>{const f=x[0];return `<div class="fr"><div><b>${f.n}</b><br><span class="small" style="color:var(--mut)">${fS(f.s)} · protein ${f.p} g · carbs ${f.c} g · fat ${f.f} g</span></div><b>${f.k} kcal</b><button class="add" data-f="${x[1]}" aria-label="Add ${f.n}">Add</button></div>`}).join(""):'<p class="small" style="margin:12px 0">No match. Try another word, or add your own food below.</p>'}
 $("cats").innerHTML=CATS.map(c=>`<button data-c="${c[0]}" class="${c[0]==="all"?"on":""}">${c[1]}</button>`).join("");
 $("cats").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;cat=b.dataset.c;[...$("cats").children].forEach(x=>x.classList.toggle("on",x===b));foodList()});
 $("fs").addEventListener("input",foodList);
 $("flist").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const f=ALL[+b.dataset.f];addItem(f.n+" ("+fS(f.s)+")",f.k,f.p,f.c,f.f)});
+const foodSearch=document.getElementById("fs");
+if(foodSearch)foodSearch.value=(new URLSearchParams(location.search).get("q")||"").slice(0,80).trim();
 foodList();
+
+const homeFoodSearch=document.getElementById("home-food-search");
+if(homeFoodSearch){
+  const query=document.getElementById("home-food-query");
+  const result=document.getElementById("home-food-result");
+  function showHomeFood(){
+    const value=query.value.trim();
+    const matches=findFoods(value||"roti");
+    const [food]=matches.find(([item])=>item.n.toLowerCase().startsWith((value||"roti").toLowerCase()))||matches[0]||[];
+    if(!food){
+      result.innerHTML='<p>No matching food in the list. Try another name or <a href="food.html">add a custom item in the food log</a>.</p>';
+      return;
+    }
+    const link="food.html?"+new URLSearchParams({q:value||"roti"});
+    result.innerHTML=`<div class="home-food-nutrition"><p class="home-sample-label">${value?"Food estimate":"Example food estimate"}</p><strong>${esc(food.n)}</strong><span>${esc(fS(food.s))}</span></div>
+      <dl><div><dt>Calories</dt><dd>${food.k} kcal</dd></div><div><dt>Protein</dt><dd>${food.p} g</dd></div><div><dt>Carbs</dt><dd>${food.c} g</dd></div><div><dt>Fat</dt><dd>${food.f} g</dd></div></dl>
+      <a class="text-link" href="${esc(link)}">Open food log →</a>`;
+  }
+  homeFoodSearch.addEventListener("submit",event=>{
+    event.preventDefault();
+    showHomeFood();
+  });
+  showHomeFood();
+}
 $("list").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const i=+b.dataset.i,x=D.log[i];x.q+=b.dataset.a==="+"?.5:-.5;if(x.q<=0)D.log.splice(i,1);renderDay()});
 $("water").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const n=+b.dataset.w;D.water=D.water===n?n-1:n;renderDay()});
 $("hab").addEventListener("change",e=>{const i=+e.target.dataset.h;D.hab=e.target.checked?D.hab.concat(i):D.hab.filter(x=>x!==i);renderDay()});
