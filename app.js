@@ -104,7 +104,27 @@ function findFoods(query,category="all"){
 function foodList(){const r=findFoods($("fs").value,cat);
 $("flist").innerHTML=r.length?r.map(x=>{const f=x[0];return `<div class="fr"><div><b>${f.n}</b><br><span class="small" style="color:var(--mut)">${fS(f.s)} · protein ${f.p} g · carbs ${f.c} g · fat ${f.f} g</span></div><b>${f.k} kcal</b><button class="add" data-f="${x[1]}" aria-label="Add ${f.n}">Add</button></div>`}).join(""):'<p class="small" style="margin:12px 0">No match. Try another word, or add your own food below.</p>'}
 $("cats").innerHTML=CATS.map(c=>`<button data-c="${c[0]}" class="${c[0]==="all"?"on":""}">${c[1]}</button>`).join("");
-$("cats").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;cat=b.dataset.c;[...$("cats").children].forEach(x=>x.classList.toggle("on",x===b));foodList()});
+const categories = $("cats");
+const phoneCategory = document.createElement("label");
+phoneCategory.className = "phone-food-category";
+phoneCategory.textContent = "Category";
+const categorySelect = document.createElement("select");
+categorySelect.append(...CATS.map(([key, label]) => new Option(label, key)));
+phoneCategory.append(categorySelect);
+categories.after(phoneCategory);
+function selectCategory(key) {
+  cat = key;
+  categorySelect.value = key;
+  for (const chip of categories.children) {
+    chip.classList.toggle("on", chip.dataset.c === key);
+  }
+  foodList();
+}
+categories.addEventListener("click", event => {
+  const chip = event.target.closest("button");
+  if (chip) selectCategory(chip.dataset.c);
+});
+categorySelect.addEventListener("change", () => selectCategory(categorySelect.value));
 $("fs").addEventListener("input",foodList);
 $("flist").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const f=ALL[+b.dataset.f];addItem(f.n+" ("+fS(f.s)+")",f.k,f.p,f.c,f.f)});
 const foodSearch=document.getElementById("fs");

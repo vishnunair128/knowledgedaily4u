@@ -536,3 +536,102 @@ body[data-p="suggestions"] iframe{max-width:100%}
 .myth-guide details > p{margin:9px 0 0}
 .myth-guide details > p strong{color:var(--ink)}
 .more-myths-heading{margin:34px 0 16px}
+
+.phone-menu-actions, .phone-menu-utility, .phone-food-category { display: none; }
+
+@media (max-width: 680px) {
+  .wrap > nav { min-height: 62px; padding-block: 8px; }
+  .wrap > nav .menu { min-height: 44px; padding-inline: 16px; }
+
+  dialog.menud { padding: 16px; }
+  .menud .mh { margin-bottom: 10px; }
+  .menud .mg { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; }
+  .menud h3 { margin-bottom: 4px; }
+  .menud .mg a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 4px 6px;
+    margin: 0;
+    line-height: 1.2;
+    border-radius: 8px;
+    font-size: .9rem;
+  }
+  .menud .mg a span { display: none; }
+
+  .phone-menu-ready .phone-menu-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 10px;
+    margin-bottom: 13px;
+    border-bottom: 1px solid var(--line);
+  }
+  .phone-menu-actions .auth-actions { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+  .phone-menu-actions button { min-height: 44px; }
+  .phone-menu-actions #tg { flex: none; margin-left: auto; }
+  .phone-menu-actions .chip { margin: 0; padding: 4px 7px; }
+  .phone-menu-ready .phone-menu-utility {
+    display: flex;
+    padding-top: 8px;
+    margin-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+  .phone-menu-utility #chatb {
+    position: static;
+    min-height: 44px;
+    padding: 4px 7px;
+    background: transparent;
+    border: 0;
+    color: var(--ink);
+    box-shadow: none;
+    font: inherit;
+  }
+
+  body.phone-menu-ready #lpbar.lpguest { display: none; }
+  body.phone-menu-ready #lpbar.lpbar {
+    padding: 8px 12px;
+    margin-top: 8px;
+    gap: 5px 12px;
+  }
+  body.phone-menu-ready #lpbar.lpbar > :first-child,
+  body.phone-menu-ready #lpbar.lpbar > a { display: none; }
+
+  body:not(.setup-active) .wrap > main { padding-top: 23px; }
+  body[data-p]:not(.setup-active)::before { height: 180px; opacity: .32; }
+  body:not(.setup-active) main h1 { font-size: clamp(1.95rem, 8.2vw, 3.1rem); margin-bottom: 10px; }
+  main .lead { font-size: .95rem; margin-bottom: 16px; }
+  body[data-p="index"] .home-cover { min-height: clamp(360px, 52svh, 460px); }
+  body[data-p="index"] .hero1 .home-copy h1 { font-size: clamp(2.3rem, 8.8vw, 3.9rem); }
+  body[data-p="index"] .home-copy { padding-block: 28px 22px; }
+  body[data-p="index"] .home-cover-photo { object-position: center 55%; }
+  body[data-p="index"] .home-cover::before { background: linear-gradient(180deg, #000b, #0007 48%, transparent 86%); }
+  .hero1 + .home-tools { margin-top: 18px; }
+  .home-search { padding: 14px; border-color: var(--line); border-radius: 16px; box-shadow: none; }
+  .home-search-entry button { min-width: 68px; padding-inline: 10px; }
+  .home-search-entry input { padding-inline: 9px; }
+  .home-search-actions { margin-top: 9px; gap: 4px 13px; }
+  .home-search-actions a { display: inline-flex; align-items: center; min-height: 44px; border: 0; padding: 0; text-decoration: underline; }
+  .home-samples { margin-top: 16px; gap: 8px; }
+  .home-sample { padding: 12px 14px; }
+  .home-sample h2 { margin-bottom: 7px; }
+  .home-notes { gap: 4px; margin-top: 14px; }
+  body[data-p="index"] .wrap > .home-footer { padding: 10px 0 14px; }
+  .wrap > footer:not(.home-footer) { margin-top: 24px; padding-block: 20px 28px; }
+
+  .phone-food-category { display: flex; gap: 10px; align-items: center; margin: 0 0 12px; font-size: .9rem; }
+  .phone-food-category select {
+    min-height: 44px;
+    max-width: 100%;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surf);
+    color: var(--ink);
+    font: inherit;
+    padding: 8px;
+  }
+  #cats:has(+ .phone-food-category) { display: none; }
+  body[data-p="food"] #fav:empty { display: none; }
+  body[data-p="food"] #fs { margin-bottom: 8px !important; }
+}

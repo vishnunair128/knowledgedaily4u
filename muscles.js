@@ -20,6 +20,13 @@ const form = document.querySelector("#muscle-controls");
 const map = document.querySelector("#muscle-map");
 const muscles = document.querySelector("#muscle-options");
 const equipment = document.querySelector("#muscle-equipment");
+const muscleFilter = document.createElement("label");
+muscleFilter.className = "muscles-phone-filter";
+muscleFilter.textContent = "Muscle";
+const muscleSelect = document.createElement("select");
+muscleFilter.append(muscleSelect);
+muscles.after(muscleFilter);
+
 const results = document.querySelector("#muscle-results-title");
 const status = document.querySelector("#muscle-count");
 const cards = [...document.querySelectorAll("#exercise-list details")];
@@ -55,6 +62,7 @@ function showResults() {
   for (const choice of form.querySelectorAll("[data-muscle]")) {
     choice.setAttribute("aria-pressed", String(choice.dataset.muscle === selected));
   }
+  muscleSelect.value = selected;
   results.textContent = selected ? `${selected} exercises` : "All exercises";
   status.textContent = count === 0 ? "No matches. Try a different equipment filter."
     : `${count} ${count === 1 ? "exercise" : "exercises"}`;
@@ -71,7 +79,18 @@ function drawMap() {
   for (const view of views) view.setAttribute("aria-pressed", String(view.dataset.muscleView === side));
 }
 
+function selectMuscle(name) {
+  selected = name;
+  if (selected && !(selected in (side === "front" ? front : back))) {
+    side = selected in front ? "front" : "back";
+    drawMap();
+  }
+  showResults();
+}
+
 muscles.append(...["", ...groups].map(name => button(name)));
+muscleSelect.append(...["", ...groups].map(name => new Option(name || "All muscles", name)));
+muscleSelect.addEventListener("change", () => selectMuscle(muscleSelect.value));
 form.addEventListener("click", event => {
   const choice = event.target.closest("button");
   if (!choice) return;
@@ -79,14 +98,10 @@ form.addEventListener("click", event => {
     side = choice.dataset.muscleView;
     if (selected && !(selected in (side === "front" ? front : back))) selected = "";
     drawMap();
+    showResults();
   } else if ("muscle" in choice.dataset) {
-    selected = choice.dataset.muscle;
-    if (selected && !(selected in (side === "front" ? front : back))) {
-      side = selected in front ? "front" : "back";
-      drawMap();
-    }
+    selectMuscle(choice.dataset.muscle);
   }
-  showResults();
 });
 equipment.addEventListener("change", showResults);
 drawMap();

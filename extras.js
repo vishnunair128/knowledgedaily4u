@@ -144,6 +144,44 @@ const open=m=>{p.hidden=false;b.hidden=true;if(!chm.children.length)say("b","Hi!
 b.onclick=()=>open();p.querySelector("#chx").onclick=()=>{p.hidden=true;b.hidden=false};window.LPchatOpen=open;
 })();
 
+/* Keep the phone header clear while preserving the site's own controls. */
+(function () {
+  const menu = document.getElementById("menud");
+  const menuLinks = menu?.querySelector(".mg");
+  const theme = document.getElementById("tg");
+  const header = theme?.parentElement;
+  const helper = document.getElementById("chatb");
+  if (!menuLinks || !header) return;
+
+  const helperHome = helper?.parentElement;
+  const actions = document.createElement("div");
+  actions.className = "phone-menu-actions";
+  menuLinks.before(actions);
+  const utility = document.createElement("div");
+  utility.className = "phone-menu-utility";
+  menuLinks.after(utility);
+  document.body.classList.add("phone-menu-ready");
+
+  const phone = matchMedia("(max-width: 680px)");
+  function placeControls() {
+    const account = document.querySelector(".auth-actions");
+    if (phone.matches) {
+      actions.append(theme);
+      if (account) theme.before(account);
+      if (helper) utility.append(helper);
+    } else {
+      header.append(theme);
+      if (account) theme.before(account);
+      if (helper && helperHome) helperHome.append(helper);
+    }
+  }
+  placeControls();
+  phone.addEventListener("change", placeControls);
+  menu.addEventListener("click", event => {
+    if (event.target.closest(".auth-actions button, #chatb")) menu.close();
+  }, { capture: true });
+})();
+
 /* ---------- automatic upgrade after payment ---------- */
 (function(){
 const pc=document.getElementById("paycard"),note=t=>{const m=document.getElementById("pmsg");if(m)m.textContent=t};
