@@ -3,6 +3,7 @@
 const setupForm = document.getElementById("setup-form");
 const setupFields = setupForm.elements;
 const setupPanels = new Map([...setupForm.querySelectorAll("[data-step]")].map(panel => [panel.dataset.step, panel]));
+const setupMeasurements = [...setupForm.querySelectorAll("[data-measurement]")];
 const setupBack = document.getElementById("setup-back");
 const setupNext = document.getElementById("setup-next");
 const setupFeedback = document.getElementById("setup-feedback");
@@ -10,7 +11,6 @@ const setupPause = document.getElementById("setup-pause");
 const setupLater = document.getElementById("setup-later");
 const setupPauseDelay = 30_000;
 const setupTones = {
-  health: {continue:"paper", skip:"ink"},
   act: {"1.2":"paper", "1.375":"silver", "1.55":"graphite", "1.725":"ink"},
   goal: {maintain:"paper", lose:"graphite", gain:"silver"},
   style: {bal:"paper", hp:"ink", lc:"silver"},
@@ -21,12 +21,51 @@ let setupWaveAnswered = false;
 let setupWaveStartedAt = performance.now();
 let setupPauseTimer;
 let setupOfferedPause = false;
+let skipSetupEstimate = false;
 
 function setupPath() {
-  const questions = ["health", "age", "ht", "wt", "sex", "act", "goal"];
+  const questions = ["health", "birthDate", "ht", "wt", "sex", "act", "goal"];
   if (setupFields.goal.value === "lose" || setupFields.goal.value === "gain") questions.push("gw", "pace");
   questions.push("style");
   return questions;
+}
+
+function measurementFields(panel) {
+  const unit = panel.querySelector("select").value;
+  return [...panel.querySelectorAll(`[data-unit="${unit}"] input`)];
+}
+
+function writeMeasurement(key, value) {
+  const round = (number, digits) => String(Number(number.toFixed(digits)));
+  if (key === "ht") {
+    const inches = Number((value / 2.54).toFixed(3));
+    setupFields.htCm.value = round(value, 2);
+    setupFields.htFeet.value = Math.floor(inches / 12);
+    setupFields.htInches.value = round(inches % 12, 3);
+  } else {
+    setupFields[key + "Kg"].value = round(value, 2);
+    setupFields[key + "Lb"].value = round(value * LB, 2);
+  }
+}
+
+function readMeasurement(panel, fields = measurementFields(panel)) {
+  if (fields.some(field => !Number.isFinite(field.valueAsNumber) ||
+    field.validity.rangeUnderflow || field.validity.rangeOverflow || field.validity.stepMismatch)) return NaN;
+  const [first, second] = fields.map(field => field.valueAsNumber);
+  const value = second !== undefined ? (first * 12 + second) * 2.54
+    : fields[0].name.endsWith("Lb") ? first / LB : first;
+  return Math.round(value * 100) / 100;
+}
+
+function showMeasurementUnit(panel) {
+  const select = panel.querySelector("select");
+  select.disabled = panel.hidden;
+  for (const group of panel.querySelectorAll("[data-unit]")) {
+    group.hidden = group.dataset.unit !== select.value;
+    for (const input of group.querySelectorAll("input")) {
+      input.disabled = panel.hidden || group.hidden;
+    }
+  }
 }
 
 function setupAuth() {
@@ -50,11 +89,19 @@ function setupAuth() {
   }
   if (setupAccount === current.uid) return;
   setupAccount = current.uid;
+  skipSetupEstimate = false;
   setupForm.reset();
+  window.LPhealthScreen.refresh();
+  for (const panel of setupMeasurements) {
+    panel.querySelector("select").value = S.units === "imperial" ? "imperial" : "metric";
+    for (const field of panel.querySelectorAll("input")) field.setCustomValidity("");
+  }
+  setupFields.birthDate.setCustomValidity("");
   if (S.onboarding === "complete") {
-    for (const key of ["age", "ht", "wt", "gw", "sex", "act", "goal", "pace", "style"]) {
+    for (const key of ["sex", "act", "goal", "pace", "style"]) {
       setupFields[key].value = String(S[key]);
     }
+    for (const key of ["ht", "wt", "gw"]) writeMeasurement(key, S[key]);
   }
   showSetupQuestion("health", false);
 }
@@ -69,7 +116,9 @@ function refreshSetupPresentation() {
   progress.max = path.length;
   progress.value = position;
   setupBack.hidden = position === 1;
-  setupNext.textContent = setupStep === "health" && setupFields.health.value === "skip" ? "Skip estimate"
+  const health = window.LPhealthScreen.status();
+  const skipEstimate = setupStep === "health" && (health === "urgent" || health === "consult");
+  setupNext.textContent = skipEstimate ? "Continue without estimate"
     : setupStep === "style" ? "Save and open dashboard" : "Continue";
 }
 
@@ -83,8 +132,10 @@ function showSetupQuestion(key, focus = true) {
   for (const [name, panel] of setupPanels) {
     const active = name === key;
     panel.hidden = !active;
-    for (const field of panel.querySelectorAll("input")) field.disabled = !active;
+    if (panel.hasAttribute("data-measurement")) showMeasurementUnit(panel);
+    else for (const field of panel.querySelectorAll("input")) field.disabled = !active;
   }
+  if (key === "health") window.LPhealthScreen.refresh();
   if (key === "gw") {
     document.getElementById("setup-weight-heading").textContent = setupFields.goal.value === "gain"
       ? "What weight would you like to reach?" : "What’s your goal weight?";
@@ -97,7 +148,7 @@ function showSetupQuestion(key, focus = true) {
 
 function scheduleSetupPause() {
   clearTimeout(setupPauseTimer);
-  if (!setupAccount || setupWaveAnswered || setupOfferedPause || document.hidden) return;
+  if (!setupAccount || setupStep === "health" || setupWaveAnswered || setupOfferedPause || document.hidden) return;
   setupPauseTimer = setTimeout(() => {
     setupOfferedPause = true;
     setupPause.hidden = false;
@@ -121,8 +172,27 @@ setupBack.onclick = () => {
   showSetupQuestion(path[path.indexOf(setupStep) - 1]);
 };
 setupForm.addEventListener("input", event => {
-  if (event.target.type === "radio" || event.target.type === "number") {
-    setupWaveAnswered = event.target.value !== "" && event.target.validity.valid;
+  const field = event.target;
+  if (field.type === "date") {
+    const age = birthDateAge(field.value);
+    field.setCustomValidity(field.value && !(age >= 18 && age <= 80)
+      ? "Enter a date of birth for someone aged 18 to 80." : "");
+  }
+  const panel = field.closest("[data-measurement]");
+  if (panel && field.type === "number") {
+    for (const input of panel.querySelectorAll("input")) input.setCustomValidity("");
+    if (panel.dataset.step === "wt") {
+      for (const input of setupPanels.get("gw").querySelectorAll("input")) input.setCustomValidity("");
+    }
+    const fields = measurementFields(panel);
+    const value = readMeasurement(panel, fields);
+    if (panel.dataset.step === "ht" && Number.isFinite(value) && !(value >= 140 && value <= 200)) {
+      fields.at(-1).setCustomValidity("Enter a height between 140 and 200 cm (about 4 ft 7 in to 6 ft 7 in).");
+    }
+  }
+  if (field.type === "radio" || field.type === "date" || panel) {
+    const inputs = panel ? measurementFields(panel) : [field];
+    setupWaveAnswered = inputs.every(input => input.value !== "" && input.validity.valid);
     if (setupWaveAnswered) {
       if (setupPause.contains(document.activeElement)) setupNext.focus({preventScroll:true});
       setupPause.hidden = true;
@@ -134,23 +204,54 @@ setupForm.addEventListener("input", event => {
   }
 });
 setupForm.onchange = event => {
-  if (event.target.name === "goal") setupFields.gw.setCustomValidity("");
-  if (setupTones[event.target.name]) refreshSetupPresentation();
+  const field = event.target;
+  const panel = field.closest("[data-measurement]");
+  if (panel && field === panel.querySelector("select")) {
+    const previous = [...panel.querySelectorAll("[data-unit]:not([hidden]) input")];
+    const value = readMeasurement(panel, previous);
+    if (previous.every(input => input.validity.valid) && Number.isFinite(value)) {
+      writeMeasurement(panel.dataset.step, value);
+    }
+    for (const input of panel.querySelectorAll("input")) input.setCustomValidity("");
+    showMeasurementUnit(panel);
+  }
+  if (field.name === "goal") {
+    for (const input of setupPanels.get("gw").querySelectorAll("input")) input.setCustomValidity("");
+  }
+  if (setupTones[field.name] || setupStep === "health") refreshSetupPresentation();
 };
-setupFields.gw.oninput = () => setupFields.gw.setCustomValidity("");
-setupFields.wt.oninput = () => setupFields.gw.setCustomValidity("");
+
+document.getElementById("setup-skip-estimate").onclick = () => {
+  skipSetupEstimate = true;
+  setupForm.requestSubmit();
+};
 
 setupForm.onsubmit = async event => {
   event.preventDefault();
   if (!window.__lpUser || setupNext.disabled) return;
 
-  const {age, ht, wt, sex, act, goal, gw, pace, style, health} = setupFields;
-  const skipped = health.value === "skip";
+  const {birthDate, sex, act, goal, pace, style} = setupFields;
+  let skipped = false;
+  if (setupStep === "health") {
+    if (!skipSetupEstimate && !window.LPhealthScreen.validate()) return;
+    skipped = skipSetupEstimate || window.LPhealthScreen.status() !== "continue";
+    skipSetupEstimate = false;
+  }
+  const height = readMeasurement(setupPanels.get("ht"));
+  const weight = readMeasurement(setupPanels.get("wt"));
+  const goalWeight = readMeasurement(setupPanels.get("gw"));
+  if (setupStep === "ht" && !(height >= 140 && height <= 200)) {
+    const input = measurementFields(setupPanels.get("ht")).at(-1);
+    input.setCustomValidity("Enter a height between 140 and 200 cm (about 4 ft 7 in to 6 ft 7 in).");
+    input.reportValidity();
+    return;
+  }
   if (setupStep === "gw") {
     const gain = goal.value === "gain";
-    if (gain ? Number(gw.value) <= Number(wt.value) : Number(gw.value) >= Number(wt.value)) {
-      gw.setCustomValidity(`Enter a goal weight ${gain ? "above" : "below"} your current weight.`);
-      gw.reportValidity();
+    if (gain ? goalWeight <= weight : goalWeight >= weight) {
+      const [input] = measurementFields(setupPanels.get("gw"));
+      input.setCustomValidity(`Enter a goal weight ${gain ? "above" : "below"} your current weight.`);
+      input.reportValidity();
       return;
     }
   }
@@ -161,9 +262,9 @@ setupForm.onsubmit = async event => {
   }
   const maintain = goal.value === "maintain";
   const profile = skipped ? {} : {
-    age: Number(age.value), ht: Number(ht.value), wt: Number(wt.value),
+    age: birthDateAge(birthDate.value), ht: height, wt: weight,
     sex: sex.value, act: Number(act.value), goal: goal.value, style: style.value,
-    gw: maintain ? Number(wt.value) : Number(gw.value),
+    gw: maintain ? weight : goalWeight,
     pace: maintain ? S.pace : Number(pace.value),
   };
   const account = window.__lpUser;
@@ -179,6 +280,7 @@ setupForm.onsubmit = async event => {
     location.assign("index.html");
     return;
   }
+  if (skipped) skipSetupEstimate = true;
   setupLater.textContent = "Open dashboard";
   setupFeedback.textContent = "Saved on this device. Your account couldn’t sync right now. You can retry or open the dashboard.";
   setupFeedback.hidden = false;

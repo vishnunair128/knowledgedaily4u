@@ -635,3 +635,112 @@ body[data-p="suggestions"] iframe{max-width:100%}
   body[data-p="food"] #fav:empty { display: none; }
   body[data-p="food"] #fs { margin-bottom: 8px !important; }
 }
+
+.dash-actions{display:flex;justify-content:flex-start;flex-wrap:wrap;gap:8px 16px;margin-top:16px;padding:0;border:0;background:none}
+.dash-actions a,.dash-actions button{display:inline-flex;align-items:center;min-height:44px;padding:8px 0;color:var(--ink);font-weight:700}
+.dash-actions a{text-decoration:underline;text-underline-offset:3px}
+.dash-actions button.menu{padding:8px 0;border:0;background:transparent;text-align:left}
+.dash-actions .dash-ask{display:none}
+.setup-field input[type=date]{min-width:0;font-size:clamp(1.25rem,5vw,2rem);min-height:48px}
+.setup-unit{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:0 0 14px;color:var(--secondary)}
+.setup-unit select{font:inherit;color:var(--text);background:var(--choice);border:1px solid var(--edge);border-radius:9px;min-height:44px;padding:6px 10px}
+.setup-height-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:400px}
+@media(max-width:460px){
+  .setup-question h2{font-size:clamp(1.65rem,7vw,2.25rem);margin-bottom:16px;line-height:1.08}
+  .setup-field input{font-size:1.25rem;min-height:48px}
+}
+@media (max-width: 680px) {
+  .dash-layout{gap:18px}
+  .dash-layout .card{padding:16px;border-radius:16px;box-shadow:none}
+  .dash-layout h2{font-size:1.125rem;margin:0 0 8px}
+  .dash-layout p{font-size:.9375rem;line-height:1.5;margin:0 0 14px}
+  .dash-main .add{display:block;text-align:center;min-height:44px}
+  .dash-stat{font-size:1.75rem}
+  .dash-week{margin-top:10px}
+  .dash-week i{height:28px}
+  .dash-summary{display:block;margin:18px 0 0;padding:0 14px;border:1px solid var(--line);border-radius:16px;background:var(--surf)}
+  .dash-summary .card{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 12px;padding:9px 0;border:0;border-radius:0;box-shadow:none}
+  .dash-summary .card + .card{border-top:1px solid var(--line)}
+  .dash-summary strong{font-size:1rem}
+  .dash-summary span{font-size:.85rem}
+  .dash-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;margin-top:16px}
+  .dash-actions a,.dash-actions button{font-size:.875rem}
+  .dash-actions .dash-ask{display:inline-flex}
+  body[data-p="index"] .home-footer-links #chatb { display: none; }
+}
+
+/* Shared page rhythm and compact footers */
+.wrap > footer {
+  margin-top: 16px;
+  padding: 10px 0 max(14px, env(safe-area-inset-bottom, 0px));
+  font-size: .8125rem;
+  line-height: 1.45;
+}
+.wrap > footer p { margin: 0 0 5px; max-width: 88ch; }
+.wrap > footer p:last-child { margin-bottom: 0; }
+.wrap > footer .small { font-size: inherit; }
+.wrap > footer .fl { gap: 0 14px; max-width: none; }
+.wrap > footer .fl a { display: inline-flex; align-items: center; min-height: 32px; text-underline-offset: 2px; }
+.calc-measurement { border: 0; padding: 0; margin: 22px 0; min-inline-size: 0; }
+.calc-measurement label, .calc-measurement legend { font-weight: 600; }
+.calc-measurement input {
+  display: block;
+  width: min(100%, 16rem);
+  min-height: 44px;
+  margin: 6px 0;
+  padding: 8px 10px;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+}
+.calc-measurement-inputs { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.calc-measurement-inputs label { flex: 0 1 8rem; }
+.calc-measurement p, .calc-measurement output { margin: 4px 0; color: var(--mut); font-size: .875rem; }
+
+@media (max-width: 680px) {
+  body:not(.setup-active) main h1 { font-size: clamp(1.5rem, 6vw, 2rem); line-height: 1.13; margin-bottom: 16px; }
+  body:not(.setup-active) main h2 { font-size: clamp(1.125rem, 4.8vw, 1.5rem); line-height: 1.2; margin-bottom: 10px; }
+  body:not(.setup-active) main h3 { font-size: 1rem; line-height: 1.25; }
+  body:not(.setup-active) main .lead { font-size: .9375rem; line-height: 1.55; margin-bottom: 24px; }
+  body:not(.setup-active) main > section { padding-block: 28px; }
+  body:not(.setup-active) main :is(.two, .eq, .pg, .fgrid, .fgrid3) { gap: 20px; }
+  body:not(.setup-active) main > p + h2,
+  body:not(.setup-active) main section > p + h2 { margin-top: 24px; }
+  body:not(.setup-active) main .card { padding: 16px; }
+  body:not(.setup-active) main .dash-summary .card { padding: 9px 0; }
+  body[data-p="index"] .hero1 .home-copy h1 { font-size: clamp(1.9rem, 7.6vw, 2.45rem); line-height: 1.06; }
+  body[data-p="index"] .hero1.signed-in-dashboard { padding-block: 26px 22px; }
+  body[data-p="index"] .signed-in-dashboard .dash-layout h2 { font-size: 1.125rem; margin-bottom: 8px; }
+  main:has(.signed-in-dashboard) .home-notes { display: none; }
+  .wrap > footer:not(.home-footer) { margin-top: 14px; padding-block: 8px 14px; }
+  body[data-p="index"] .wrap > .home-footer {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px 12px;
+    padding-block: 8px 12px;
+    font-size: .78rem;
+  }
+  .home-footer-links { gap: 4px 10px; }
+}
+
+[data-health-screen] { max-width: 650px; }
+[data-health-screen] .health-question {
+  min-inline-size: 0;
+  margin: 18px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--edge, var(--line));
+  border-radius: 12px;
+  background: var(--choice, var(--bg));
+}
+.health-question legend { padding: 0 4px; font-weight: 700; }
+[data-health-screen] .health-question p { margin: 0 0 5px; font-size: .9rem; line-height: 1.45; }
+.health-options { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.health-options label { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; cursor: pointer; }
+.health-options input { margin: 0; accent-color: var(--button, var(--brand)); }
+.health-details { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--edge, var(--line)); }
+.health-details label { display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: .9rem; cursor: pointer; }
+.health-details input { margin: 0; accent-color: var(--button, var(--brand)); }
+.health-advice, .health-stop { padding: 12px 14px; border: 2px solid currentColor; border-radius: 10px; font-weight: 700; }
+.health-skip { display: inline-flex; align-items: center; min-height: 44px; }

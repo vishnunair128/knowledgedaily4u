@@ -30,7 +30,21 @@ if(wc){const steps=[...document.querySelectorAll("[data-step]")],dots=document.g
 steps.forEach(()=>dots.appendChild(document.createElement("i")));
 const show=n=>{i=n;steps.forEach((s,j)=>s.hidden=j!==n);[...dots.children].forEach((d,j)=>d.classList.toggle("on",j<=n));document.getElementById("wback").hidden=n===0;document.getElementById("wnext").textContent=n===steps.length-1?"See my plan":"Next"};
 const result=on=>{wc.hidden=on;document.getElementById("respanel").hidden=!on};
-document.getElementById("wnext").onclick=()=>{if(i<steps.length-1)show(i+1);else{S.done=true;render();result(true);window.scrollTo({top:0,behavior:"smooth"})}};
+document.getElementById("wnext").onclick=()=>{
+const screening = steps[i].querySelector("[data-health-screen]");
+if (screening) {
+  if (!window.LPhealthScreen.validate()) return;
+  const status = window.LPhealthScreen.status();
+  if (status !== "continue") {
+    const notice = steps[i].querySelector(".health-stop");
+    notice.textContent = "The calculator is paused. You can return home without an estimate.";
+    notice.hidden = false;
+    return;
+  }
+}
+const invalid=[...steps[i].querySelectorAll("input")].find(input=>!input.closest("[hidden]")&&!input.validity.valid);
+if(invalid){invalid.reportValidity();return}
+if(i<steps.length-1)show(i+1);else{S.done=true;render();result(true);window.scrollTo({top:0,behavior:"smooth"})}};
 document.getElementById("wback").onclick=()=>show(i-1);
 document.getElementById("editplan").onclick=()=>{result(false);show(0)};
 show(0);result(!!S.done)}
