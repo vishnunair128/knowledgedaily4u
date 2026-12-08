@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Set up your plan | Lean Plate</title><meta name="description" content="Set up your Lean Plate calculator profile.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🥗</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="style.css"></head><body data-p="setup"><div class="wrap">
+<nav><a class="logo" href="index.html">Lean Plate</a><div class="navr"><button class="menu" id="menub" aria-haspopup="dialog">Menu</button><button class="icon" id="tg" aria-label="Switch light and dark mode">◐</button></div></nav>
+<dialog id="menud" class="menud"><div class="mh"><span>Menu</span><button class="icon" data-close aria-label="Close menu">×</button></div><div class="mg"><div><h3>Plan</h3><a href="calculator.html"><b>Calculator</b><span>Your calories, TDEE and macros</span></a><a href="meals.html"><b>Meals</b><span>Meal ideas for your day</span></a></div><div><h3>Track</h3><a href="food.html"><b>Food log</b><span>Search foods and log your day</span></a><a href="move.html"><b>Move</b><span>Workouts and calories burned</span></a><a href="progress.html"><b>Progress</b><span>Health check, weight and habits</span></a><a href="performance.html"><b>Performance</b><span>Your charts and streaks</span></a></div><div><h3>Learn</h3><a href="macros.html"><b>Macros</b><span>Protein, carbs and fat</span></a><a href="myths.html"><b>Myths and facts</b><span>Checked against research</span></a><a href="faq.html"><b>FAQ</b><span>Common questions</span></a></div><div><h3>More</h3><a href="index.html"><b>Home</b><span>The start page</span></a><a href="plus.html"><b>Lean Plate Plus</b><span>Plans from ₹9</span></a><a href="account.html"><b>My account</b><span>Your profile and progress</span></a><a href="suggestions.html"><b>Suggestions</b><span>Tell us what to build next</span></a></div></div></dialog>
+<main id="top">
+
+<h1 id="setup-title">Set up your plan</h1>
+<p id="setup-auth" role="status">Checking your account…</p>
+<div id="setup-content" hidden>
+<form class="setup-card" id="setup-form" aria-labelledby="setup-title">
+<canvas class="setup-waves" aria-hidden="true"></canvas>
+<div class="setup-top"><p class="eyebrow" id="setup-counter">Question 1 of 8</p><a class="text-link" id="setup-later" href="index.html">Finish later</a></div>
+<progress class="setup-progress" id="setup-progress" max="8" value="1" aria-label="Setup progress"></progress>
+<div class="setup-stage">
+<div class="setup-question" data-step="health">
+<h2 tabindex="-1">Is a general calculator right for you?</h2>
+<p>If you’re under 18, pregnant or breastfeeding, have a history of disordered eating, or follow a clinician-directed diet, skip the estimate and speak with a qualified clinician about a personal plan.</p>
+<fieldset aria-label="Use the general calculator">
+<label class="setup-choice"><input type="radio" name="health" value="continue" required> I’m 18 or older and can use a general estimate</label>
+<label class="setup-choice"><input type="radio" name="health" value="skip"> I’d prefer to skip the estimate</label></fieldset>
+<p class="setup-data-note">Your calculator answers sync to your account. <a href="privacy-policy.html" target="_blank" rel="noopener">Privacy Policy</a></p>
+</div>
+<div class="setup-question" data-step="age" hidden>
+<h2 tabindex="-1">How old are you?</h2>
+<label class="setup-field">Age in years<input name="age" type="number" min="18" max="80" step="1" inputmode="numeric" required></label>
+</div>
+<div class="setup-question" data-step="ht" hidden>
+<h2 tabindex="-1">How tall are you?</h2>
+<label class="setup-field">Height in centimetres<input name="ht" type="number" min="140" max="200" step="1" inputmode="numeric" required></label>
+</div>
+<div class="setup-question" data-step="wt" hidden>
+<h2 tabindex="-1">What do you weigh now?</h2>
+<label class="setup-field">Current weight in kilograms<input name="wt" type="number" min="40" max="150" step="0.5" inputmode="decimal" required></label>
+</div>
+<div class="setup-question" data-step="sex" hidden>
+<h2 tabindex="-1">What sex should the calculator use?</h2><p>The energy equation uses a different starting value for each option.</p>
+<fieldset aria-label="Sex used in the energy equation">
+<label class="setup-choice"><input type="radio" name="sex" value="f" required> Female</label>
+<label class="setup-choice"><input type="radio" name="sex" value="m"> Male</label></fieldset>
+</div>
+<div class="setup-question" data-step="act" hidden>
+<h2 tabindex="-1">How active is a typical week?</h2>
+<fieldset aria-label="Your usual activity">
+<label class="setup-choice"><input type="radio" name="act" value="1.2" required> Mostly sitting, with little planned exercise</label>
+<label class="setup-choice"><input type="radio" name="act" value="1.375"> Light activity or exercise a few days a week</label>
+<label class="setup-choice"><input type="radio" name="act" value="1.55"> Moderate activity or exercise most days</label>
+<label class="setup-choice"><input type="radio" name="act" value="1.725"> Very active work or frequent hard exercise</label></fieldset>
+</div>
+<div class="setup-question" data-step="goal" hidden>
+<h2 tabindex="-1">What are you working toward?</h2>
+<fieldset aria-label="Your weight goal">
+<label class="setup-choice"><input type="radio" name="goal" value="maintain" required> Maintain my weight</label>
+<label class="setup-choice"><input type="radio" name="goal" value="lose"> Lose weight</label>
+<label class="setup-choice"><input type="radio" name="goal" value="gain"> Gain weight</label></fieldset>
+</div>
+<div class="setup-question" data-step="gw" hidden>
+<h2 id="setup-weight-heading" tabindex="-1">What’s your goal weight?</h2>
+<label class="setup-field">Goal weight in kilograms<input name="gw" type="number" min="35" max="150" step="0.5" inputmode="decimal" required></label>
+</div>
+<div class="setup-question" data-step="pace" hidden>
+<h2 tabindex="-1">What pace would you like to use?</h2><p>Lean Plate uses this to estimate how long you might need to reach your goal.</p>
+<fieldset aria-label="Weight change per week">
+<label class="setup-choice"><input type="radio" name="pace" value="0.25" required> 0.25 kg per week</label>
+<label class="setup-choice"><input type="radio" name="pace" value="0.5"> 0.5 kg per week</label>
+<label class="setup-choice"><input type="radio" name="pace" value="0.75"> 0.75 kg per week</label>
+<label class="setup-choice"><input type="radio" name="pace" value="1"> 1 kg per week</label></fieldset>
+</div>
+<div class="setup-question" data-step="style" hidden>
+<h2 tabindex="-1">How would you like to split your macros?</h2>
+<fieldset aria-label="Macro preference">
+<label class="setup-choice"><input type="radio" name="style" value="bal" required> Balanced</label>
+<label class="setup-choice"><input type="radio" name="style" value="hp"> Higher protein</label>
+<label class="setup-choice"><input type="radio" name="style" value="lc"> Lower carb</label></fieldset>
+</div>
+</div>
+<div class="setup-interruptions">
+<p id="setup-feedback" class="setup-feedback" role="status" hidden></p>
+<aside class="setup-pause" id="setup-pause" aria-label="Take your time" hidden>
+<div role="status"><h3>Take your time.</h3><p>It’s okay if you don’t want to answer right now. You can wait here or finish later.</p></div>
+<div class="action-row"><button class="menu" type="button" id="setup-pause-stay">Take my time</button><a href="index.html" class="text-link">Finish later</a></div>
+</aside>
+</div>
+<div class="action-row setup-actions"><button type="button" class="menu" id="setup-back" hidden>Back</button><button class="add" id="setup-next">Continue</button></div>
+</form>
+</div></main>
+<footer><p class="fl"><a href="privacy-policy.html">Privacy Policy</a><a href="terms-and-conditions.html">Terms and Conditions</a><a href="cancellation-and-refund.html">Cancellation and Refund</a><a href="shipping-and-exchange.html">Shipping and Exchange</a><a href="contact-us.html">Contact Us</a><a href="suggestions.html">Suggestions</a></p><p class="small">General information and estimates, not medical advice. Please talk to a doctor or registered dietitian before changing how you eat, especially if you are pregnant, under 18 or have a health condition.</p><p class="small">© Knowledge Daily · knowledgedaily4u.online</p></footer></div><div id="toast" role="status"></div><script src="app.js"></script><script src="extras.js"></script><script type="module" src="firebase-sync.js"></script><script defer src="setup.js"></script></body></html>
