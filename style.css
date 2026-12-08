@@ -154,3 +154,12 @@ dialog#cid textarea,#chf input{width:100%;font:inherit;color:var(--ink);backgrou
 
 main h1{font-size:clamp(2.1rem,5.2vw,3.2rem)}.hero1 h1{font-size:clamp(2.6rem,7vw,4.4rem)}
 .tabbar button{flex:0 0 auto}
+.related-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2rem;
+  padding-left: 1.25rem;
+  margin-bottom: 0;
+}
+.calculator-guide h3 { margin-top: 1.25rem; }
+main :is(.lead, .related-links, .calculator-guide, #faq) a { color: var(--brand); }
