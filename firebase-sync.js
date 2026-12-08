@@ -4,7 +4,9 @@ import{getFirestore,doc,getDoc,setDoc,deleteField}from"https://www.gstatic.com/f
 const CFG={apiKey:"AIzaSyAFibTZCROLP67UxEnW7ytA_iO_S-WhgeQ",authDomain:"knowledgedaily4u-be8e8.firebaseapp.com",projectId:"knowledgedaily4u-be8e8",storageBucket:"knowledgedaily4u-be8e8.firebasestorage.app",messagingSenderId:"56983472658",appId:"1:56983472658:web:76df0d495c913c79e066cb"};
 const app=initializeApp(CFG),auth=getAuth(app),db=getFirestore(app);
 const LS=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
-const PAY_URL="https://leanplate-pay.vishnunair128-99e.workers.dev";
+const PAY_URL="https://leanplate-membership.vishnunair128-99e.workers.dev";
+const LEGACY_PAY_URL="https://leanplate-pay.vishnunair128-99e.workers.dev";
+let planRequest = 0;
 let user=null,timer=null,mode=null;
 function mk(t,c){const b=document.createElement("button");b.className=c;b.style.cssText="padding:7px 14px;font-size:.9rem;margin:0";b.textContent=t;return b}
 const box=document.createElement("span");box.className="auth-actions";
@@ -16,35 +18,68 @@ function ui(){bIn.hidden=bUp.hidden=!!user;bOut.hidden=chip.hidden=!user;
 if(user){const n=(user.displayName||user.email||"you").split(" ")[0].replace(/[<>&"]/g,"");
 chip.innerHTML=(user.photoURL?'<img src="'+user.photoURL.replace(/"/g,"")+'" alt="" referrerpolicy="no-referrer" style="width:26px;height:26px;border-radius:50%">':'<span style="width:26px;height:26px;border-radius:50%;background:var(--brand);color:var(--bt);display:inline-flex;align-items:center;justify-content:center">'+(n[0]||"?").toUpperCase()+'</span>')+"<span>"+n+"</span>";
 try{localStorage.setItem("lp_prof",JSON.stringify({name:user.displayName||"",email:user.email||"",photo:user.photoURL||"",since:(user.metadata&&user.metadata.creationTime)||""}))}catch(e){}}}
+async function paymentRequest(account, path, options = {}, origin = PAY_URL) {
+  if (!account || auth.currentUser !== account) throw new Error("Sign in to continue.");
+  const token = await account.getIdToken();
+  if (auth.currentUser !== account) throw new Error("Your account changed. Sign in again.");
+  const headers = new Headers(options.headers);
+  headers.set("Authorization", "Bearer " + token);
+  const response = await fetch(origin + path, {...options, headers, cache:"no-store", signal:AbortSignal.timeout(15000)});
+  const data = await response.json();
+  if (auth.currentUser !== account) throw new Error("Your account changed. Sign in again.");
+  if (!response.ok) throw new Error(data.error || "Payment service unavailable. Try again shortly.");
+  return data;
+}
+
 async function refreshPlan() {
   const account = user;
+  const request = ++planRequest;
   if (!account) return null;
+
+  let result;
   try {
-    const token = await account.getIdToken();
-    const response = await fetch(PAY_URL + "/plan", {headers:{Authorization:"Bearer " + token}});
-    if (!response.ok) return null;
-    const {exp} = await response.json();
-    if (user !== account || !Number.isFinite(exp) || exp < 0) return null;
-    const stored = LS("lp2_plus");
-    const active = exp > Date.now();
-    if (active && stored?.exp !== exp) {
-      localStorage.setItem("lp2_plus", JSON.stringify({exp, src:"paid"}));
-    } else if (!active && stored) {
-      localStorage.removeItem("lp2_plus");
-    } else {
-      return active;
-    }
-    if (typeof gate === "function") gate();
-    if (typeof renderPlus === "function") renderPlus();
-    window.dispatchEvent(new Event("lp-render"));
-    return active;
+    result = await paymentRequest(account, "/plan");
+    if (!Number.isSafeInteger(result.exp) || result.exp < 0) throw new Error("Invalid plan status");
   } catch {
-    return null;
+    try {
+      const legacy = await paymentRequest(account, "/plan", {}, LEGACY_PAY_URL);
+      if (!Number.isSafeInteger(legacy.exp) || legacy.exp < 0) throw new Error("Invalid plan status");
+      result = {exp:legacy.exp, unavailable:true};
+    } catch {
+      result = {exp:0, unavailable:true};
+    }
   }
+  if (request !== planRequest || user !== account) return null;
+
+  const plan = Object.freeze({
+    uid:account.uid, exp:result.exp, checkoutEnabled:result.checkoutEnabled === true,
+    canCancel:result.canCancel === true, cancelsAtEnd:result.cancelsAtEnd === true,
+    unavailable:result.unavailable === true,
+  });
+  window.LPplan = plan;
+  if (plan.exp > Date.now()) {
+    localStorage.setItem("lp2_plus", JSON.stringify({exp:plan.exp, src:"paid"}));
+  } else if (!plan.unavailable) {
+    localStorage.removeItem("lp2_plus");
+  }
+  if (typeof gate === "function") gate();
+  if (typeof renderPlus === "function") renderPlus();
+  window.dispatchEvent(new Event("lp-render"));
+  return plan;
 }
 window.LPrefreshPlan = refreshPlan;
+window.LPpayments = Object.freeze({
+  subscribe:(account, plan)=>paymentRequest(account, "/subscriptions", {
+    method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({plan}),
+  }),
+  cancel:account=>paymentRequest(account, "/subscriptions/cancel", {method:"POST"}),
+});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&user)refreshPlan()});
-function announce(){window.__lpUser=user;window.dispatchEvent(new CustomEvent("lp-auth",{detail:user}))}
+function announce(){
+  if (window.__lpUser?.uid !== user?.uid) window.LPplan = null;
+  window.__lpUser=user;
+  window.dispatchEvent(new CustomEvent("lp-auth",{detail:user}));
+}
 function openDlg(m){const up=m==="up";
 dlg.innerHTML='<h2 style="margin:0 0 8px;font-size:1.4rem">'+(up?"Create your account":"Welcome back")+'</h2><p class="small" style="color:var(--mut);margin:0 0 14px">'+(up?"Sign up to save your food log, workouts and progress and see them on every device.":"Sign in to see your saved data and performance.")+'</p>'
 +(up?'<label class="small" style="display:flex;gap:10px;align-items:flex-start;margin-bottom:14px"><input type="checkbox" id="lpc" style="width:20px;height:20px;margin-top:2px"><span>I am 18 or older and agree to the <a href="terms-and-conditions.html" target="_blank">Terms and Conditions</a> and <a href="privacy-policy.html" target="_blank">Privacy Policy</a>.</span></label>':"")
