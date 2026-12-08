@@ -52,3 +52,30 @@
   .muscles-map { width: min(100%, 210px); }
   .muscles-picker { gap: 12px; }
 }
+
+.muscles-phone-filter { display: none; }
+@media (max-width: 680px) {
+  .muscles-title { margin-bottom: 14px; }
+  .muscles-picker { padding: 16px; }
+  .muscles-map { width: min(100%, 180px); }
+  #muscle-options { display: none; }
+  .muscles-phone-filter, .muscles-picker .muscles-filter {
+    display: grid;
+    grid-template-columns: 86px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    margin: 0;
+  }
+  .muscles-phone-filter select, .muscles-picker .muscles-filter select {
+    min-height: 44px;
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surf);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 400;
+  }
+}
