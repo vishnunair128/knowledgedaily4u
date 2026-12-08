@@ -4,7 +4,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="style.css?v=leanplate-logo"></head><body data-p="setup"><div class="wrap">
+<link rel="stylesheet" href="style.css?v=ui-dec08"></head><body data-p="setup"><div class="wrap">
 <nav><a class="logo" href="index.html"><img src="lean-plate-logo.jpg" width="640" height="640" alt="Lean Plate"></a><div class="navr"><button class="menu" id="menub" aria-haspopup="dialog">Menu</button><button class="icon" id="tg" aria-label="Switch light and dark mode">◐</button></div></nav>
 <dialog id="menud" class="menud"><div class="mh"><span>Menu</span><button class="icon" data-close aria-label="Close menu">×</button></div><div class="mg"><div><h3>Plan</h3><a href="calculator.html"><b>Calculator</b><span>Your calories, TDEE and macros</span></a><a href="meals.html"><b>Meals</b><span>Meal ideas for your day</span></a></div><div><h3>Track</h3><a href="food.html"><b>Food log</b><span>Search foods and log your day</span></a><a href="move.html"><b>Move</b><span>Workouts and calories burned</span></a><a href="progress.html"><b>Progress</b><span>Health check, weight and habits</span></a><a href="performance.html"><b>Performance</b><span>Your charts and streaks</span></a></div><div><h3>Learn</h3><a href="macros.html"><b>Macros</b><span>Protein, carbs and fat</span></a><a href="myths.html"><b>Myths and facts</b><span>Checked against research</span></a><a href="faq.html"><b>FAQ</b><span>Common questions</span></a></div><div><h3>More</h3><a href="index.html"><b>Home</b><span>The start page</span></a><a href="plus.html"><b>Lean Plate Plus</b><span>Plans from ₹9</span></a><a href="account.html"><b>My account</b><span>Your profile and progress</span></a><a href="suggestions.html"><b>Suggestions</b><span>Tell us what to build next</span></a><a href="https://www.instagram.com/leanplateapp/" target="_blank" rel="noopener noreferrer"><b>Instagram</b><span>@leanplateapp</span></a></div></div></dialog>
 <main id="top">
@@ -18,24 +18,30 @@
 <progress class="setup-progress" id="setup-progress" max="8" value="1" aria-label="Setup progress"></progress>
 <div class="setup-stage">
 <div class="setup-question" data-step="health">
-<h2 tabindex="-1">Is a general calculator right for you?</h2>
-<p>If you’re under 18, pregnant or breastfeeding, have a history of disordered eating, or follow a clinician-directed diet, skip the estimate and speak with a qualified clinician about a personal plan.</p>
-<fieldset aria-label="Use the general calculator">
-<label class="setup-choice"><input type="radio" name="health" value="continue" required> I’m 18 or older and can use a general estimate</label>
-<label class="setup-choice"><input type="radio" name="health" value="skip"> I’d prefer to skip the estimate</label></fieldset>
-<p class="setup-data-note">Your calculator answers sync to your account. <a href="privacy-policy.html" target="_blank" rel="noopener">Privacy Policy</a></p>
+<h2 tabindex="-1">Health and safety check</h2>
+<div data-health-screen></div>
+<button type="button" class="menu health-skip" id="setup-skip-estimate">Skip the estimate</button>
+<p class="setup-data-note">If you continue, your calorie calculator profile can sync to your account. <a href="privacy-policy.html" target="_blank" rel="noopener">Privacy Policy</a></p>
 </div>
-<div class="setup-question" data-step="age" hidden>
-<h2 tabindex="-1">How old are you?</h2>
-<label class="setup-field">Age in years<input name="age" type="number" min="18" max="80" step="1" inputmode="numeric" required></label>
+<div class="setup-question" data-step="birthDate" hidden>
+<h2 tabindex="-1">What’s your date of birth?</h2>
+<label class="setup-field">Date of birth<input name="birthDate" type="date" autocomplete="bday" aria-describedby="setup-birth-note" required></label>
+<p id="setup-birth-note" class="setup-data-note">Lean Plate uses your birth date to calculate your age. Only your age is saved.</p>
 </div>
-<div class="setup-question" data-step="ht" hidden>
+<div class="setup-question" data-step="ht" data-measurement hidden>
 <h2 tabindex="-1">How tall are you?</h2>
-<label class="setup-field">Height in centimetres<input name="ht" type="number" min="140" max="200" step="1" inputmode="numeric" required></label>
+<label class="setup-unit">Height unit <select name="htUnit"><option value="metric">Centimetres (cm)</option><option value="imperial">Feet and inches</option></select></label>
+<div data-unit="metric"><label class="setup-field">Centimetres<input name="htCm" type="number" min="140" max="200" step="any" inputmode="decimal" required></label></div>
+<div class="setup-height-fields" data-unit="imperial" hidden>
+<label class="setup-field">Feet<input name="htFeet" type="number" min="4" max="6" step="1" inputmode="numeric" required></label>
+<label class="setup-field">Inches<input name="htInches" type="number" min="0" max="11.999" step="any" inputmode="decimal" required></label>
 </div>
-<div class="setup-question" data-step="wt" hidden>
+</div>
+<div class="setup-question" data-step="wt" data-measurement hidden>
 <h2 tabindex="-1">What do you weigh now?</h2>
-<label class="setup-field">Current weight in kilograms<input name="wt" type="number" min="40" max="150" step="0.5" inputmode="decimal" required></label>
+<label class="setup-unit">Weight unit <select name="wtUnit"><option value="metric">Kilograms (kg)</option><option value="imperial">Pounds (lb)</option></select></label>
+<div data-unit="metric"><label class="setup-field">Current weight in kilograms<input name="wtKg" type="number" min="40" max="150" step="any" inputmode="decimal" required></label></div>
+<div data-unit="imperial" hidden><label class="setup-field">Current weight in pounds<input name="wtLb" type="number" min="88.18" max="330.69" step="any" inputmode="decimal" required></label></div>
 </div>
 <div class="setup-question" data-step="sex" hidden>
 <h2 tabindex="-1">What sex should the calculator use?</h2><p>The energy equation uses a different starting value for each option.</p>
@@ -58,17 +64,19 @@
 <label class="setup-choice"><input type="radio" name="goal" value="lose"> Lose weight</label>
 <label class="setup-choice"><input type="radio" name="goal" value="gain"> Gain weight</label></fieldset>
 </div>
-<div class="setup-question" data-step="gw" hidden>
+<div class="setup-question" data-step="gw" data-measurement hidden>
 <h2 id="setup-weight-heading" tabindex="-1">What’s your goal weight?</h2>
-<label class="setup-field">Goal weight in kilograms<input name="gw" type="number" min="35" max="150" step="0.5" inputmode="decimal" required></label>
+<label class="setup-unit">Goal weight unit <select name="gwUnit"><option value="metric">Kilograms (kg)</option><option value="imperial">Pounds (lb)</option></select></label>
+<div data-unit="metric"><label class="setup-field">Goal weight in kilograms<input name="gwKg" type="number" min="35" max="150" step="any" inputmode="decimal" required></label></div>
+<div data-unit="imperial" hidden><label class="setup-field">Goal weight in pounds<input name="gwLb" type="number" min="77.16" max="330.69" step="any" inputmode="decimal" required></label></div>
 </div>
 <div class="setup-question" data-step="pace" hidden>
 <h2 tabindex="-1">What pace would you like to use?</h2><p>Lean Plate uses this to estimate how long you might need to reach your goal.</p>
 <fieldset aria-label="Weight change per week">
-<label class="setup-choice"><input type="radio" name="pace" value="0.25" required> 0.25 kg per week</label>
-<label class="setup-choice"><input type="radio" name="pace" value="0.5"> 0.5 kg per week</label>
-<label class="setup-choice"><input type="radio" name="pace" value="0.75"> 0.75 kg per week</label>
-<label class="setup-choice"><input type="radio" name="pace" value="1"> 1 kg per week</label></fieldset>
+<label class="setup-choice"><input type="radio" name="pace" value="0.25" required> 0.25 kg (0.55 lb) per week</label>
+<label class="setup-choice"><input type="radio" name="pace" value="0.5"> 0.5 kg (1.10 lb) per week</label>
+<label class="setup-choice"><input type="radio" name="pace" value="0.75"> 0.75 kg (1.65 lb) per week</label>
+<label class="setup-choice"><input type="radio" name="pace" value="1"> 1 kg (2.20 lb) per week</label></fieldset>
 </div>
 <div class="setup-question" data-step="style" hidden>
 <h2 tabindex="-1">How would you like to split your macros?</h2>
@@ -88,4 +96,4 @@
 <div class="action-row setup-actions"><button type="button" class="menu" id="setup-back" hidden>Back</button><button class="add" id="setup-next">Continue</button></div>
 </form>
 </div></main>
-<footer><p class="fl"><a href="privacy-policy.html">Privacy Policy</a><a href="terms-and-conditions.html">Terms and Conditions</a><a href="cancellation-and-refund.html">Cancellation and Refund</a><a href="shipping-and-exchange.html">Shipping and Exchange</a><a href="contact-us.html">Contact Us</a><a href="suggestions.html">Suggestions</a><a href="https://www.instagram.com/leanplateapp/" target="_blank" rel="noopener noreferrer">Instagram @leanplateapp</a></p><p class="small">General information and estimates, not medical advice. Please talk to a doctor or registered dietitian before changing how you eat, especially if you are pregnant, under 18 or have a health condition.</p><p class="small">© Knowledge Daily · knowledgedaily4u.online</p></footer></div><div id="toast" role="status"></div><script src="app.js?v=20da5ec"></script><script src="extras.js?v=20da5ec"></script><script type="module" src="firebase-sync.js"></script><script defer src="setup.js"></script></body></html>
+<footer><p class="fl"><a href="privacy-policy.html">Privacy Policy</a><a href="terms-and-conditions.html">Terms and Conditions</a><a href="cancellation-and-refund.html">Cancellation and Refund</a><a href="shipping-and-exchange.html">Shipping and Exchange</a><a href="contact-us.html">Contact Us</a><a href="suggestions.html">Suggestions</a><a href="https://www.instagram.com/leanplateapp/" target="_blank" rel="noopener noreferrer">Instagram @leanplateapp</a></p><p class="small">General information and estimates, not medical advice. Please talk to a doctor or registered dietitian before changing how you eat, especially if you are pregnant, under 18 or have a health condition.</p><p class="small">© Knowledge Daily · knowledgedaily4u.online</p></footer></div><div id="toast" role="status"></div><script src="health-screen.js?v=ui-dec08"></script><script src="app.js?v=ui-dec08"></script><script src="extras.js?v=ui-dec08"></script><script type="module" src="firebase-sync.js"></script><script defer src="setup.js?v=ui-dec08"></script></body></html>

@@ -12,13 +12,90 @@ const fD=d=>imp()?sg(rd1(d*LB))+" lb ("+sg(rd1(d))+" kg)":sg(rd1(d))+" kg ("+sg(
 const fCm=c=>imp()?Math.round(c/2.54)+" in ("+Math.round(c)+" cm)":Math.round(c)+" cm ("+Math.round(c/2.54)+" in)";
 const fL=l=>l.toFixed(1)+" litres ("+Math.round(l*33.814)+" fl oz)";
 const fS=s=>s.replace(/\((\d+) ml\)/g,(m,n)=>"("+n+" ml, "+(n/29.57).toFixed(1)+" fl oz)").replace(/(\d+) g\b/g,(m,n)=>m+" ("+(n/28.35).toFixed(1)+" oz)");
-let lastU=null;
-const SK=["age","ht","wt","gw","pace"];
-const slDef=k=>{const im=imp();return{age:["Age","years",18,80,1],ht:im?["Height","in",55,79,1]:["Height","cm",140,200,1],wt:im?["Weight now","lb",88,330,1]:["Weight now","kg",40,150,.5],gw:im?["Goal weight","lb",77,330,1]:["Goal weight","kg",35,150,.5],pace:im?["Change per week","lb",.5,2,.5]:["Change per week","kg",.25,1,.25]}[k]};
-const toU=(k,v)=>!imp()?v:k==="ht"?v/2.54:(k==="wt"||k==="gw"||k==="pace")?v*LB:v;
-const fromU=(k,v)=>!imp()?v:k==="ht"?v*2.54:(k==="wt"||k==="gw"||k==="pace")?v/LB:v;
-function buildSliders(){lastU=S.units;SK.forEach(k=>{const d=slDef(k);$("sl_"+k).innerHTML=`<div class="sl"><div class="t"><label for="s_${k}">${d[0]}</label><span><b id="o_${k}"></b></span></div><input type="range" id="s_${k}" min="${d[2]}" max="${d[3]}" step="${d[4]}"></div>`});
-SK.forEach(k=>$("s_"+k).addEventListener("input",e=>{S[k]=fromU(k,+e.target.value);render()}))}
+function birthDateAge(value, today = new Date()) {
+  if (!value) return NaN;
+  const [year, month, day] = value.split("-").map(Number);
+  const birthdayPassed = today.getMonth() + 1 > month ||
+    (today.getMonth() + 1 === month && today.getDate() >= day);
+  return today.getFullYear() - year - Number(!birthdayPassed);
+}
+
+let lastU = null;
+const calculatorMeasurements = [
+  ["ht", "Height", 140, 200, fH],
+  ["wt", "Current weight", 40, 150, fK],
+  ["gw", "Goal weight", 35, 150, fK],
+];
+
+function buildSliders() {
+  lastU = S.units;
+  for (const [key, label, min, max] of calculatorMeasurements) {
+    const container = document.getElementById("sl_" + key);
+    if (!container) continue;
+    const feetAndInches = key === "ht" && imp();
+    const unit = key === "ht" ? "cm" : imp() ? "lb" : "kg";
+    const input = (title, id, low, high, step = "any") =>
+      `<label>${title}<input id="${id}" type="number" inputmode="${step === "1" ? "numeric" : "decimal"}" min="${low}" max="${high}" step="${step}" required></label>`;
+    const bounds = factor => [min, max].map(limit => Math.round(limit * factor * 100) / 100);
+    container.innerHTML = `<fieldset class="sl calc-measurement"><legend>${label}</legend>
+      <div class="calc-measurement-inputs">${feetAndInches
+        ? input("Feet", "s_ht", 4, 6, "1") + input("Inches", "s_ht_in", 0, 11.999)
+        : input(unit, "s_" + key, ...bounds(unit === "lb" ? LB : 1))}
+      </div><output id="o_${key}"></output></fieldset>`;
+    const fields = [...container.querySelectorAll("input")];
+    container.oninput = () => {
+      const [first, second] = fields.map(field => field.valueAsNumber);
+      const last = fields.at(-1);
+      last.setCustomValidity("");
+      if (fields.some(field => !field.validity.valid)) return;
+      const converted = feetAndInches ? (first * 12 + second) * 2.54 : unit === "lb" ? first / LB : first;
+      const value = Math.round(converted * 100) / 100;
+      if (value < min || value > max) {
+        last.setCustomValidity(`Enter a height between ${min} and ${max} cm.`);
+        return;
+      }
+      S[key] = value;
+      render();
+    };
+  }
+  const pace = document.getElementById("sl_pace");
+  if (!pace) return;
+  pace.innerHTML = `<div class="sl"><div class="t"><label for="s_pace">Change per week</label><b id="o_pace"></b></div>
+    <input type="range" id="s_pace" min="${imp() ? .5 : .25}" max="${imp() ? 2 : 1}" step="${imp() ? .5 : .25}"></div>`;
+  $("s_pace").oninput = event => {
+    S.pace = event.target.valueAsNumber / (imp() ? LB : 1);
+    render();
+  };
+}
+
+function renderCalculatorMeasurements() {
+  const age = document.getElementById("calc-age");
+  if (!age) return;
+  age.textContent = `Age used for the estimate: ${S.age} years.`;
+  for (const [key, , , , format] of calculatorMeasurements) {
+    const container = document.getElementById("sl_" + key);
+    const input = $("s_" + key);
+    const inches = document.getElementById("s_ht_in");
+    if (!container.contains(document.activeElement)) {
+      if (key === "ht" && inches) {
+        const totalInches = Number((S.ht / 2.54).toFixed(3));
+        input.value = Math.floor(totalInches / 12);
+        inches.value = Number((totalInches % 12).toFixed(3));
+      } else {
+        input.value = Number((S[key] * (key !== "ht" && imp() ? LB : 1)).toFixed(2));
+      }
+    }
+    $("o_" + key).textContent = format(S[key]);
+  }
+  const maintain = S.goal === "maintain";
+  $("sl_gw").hidden = maintain;
+  $("sl_pace").hidden = maintain;
+  $("s_pace").value = S.pace * (imp() ? LB : 1);
+  $("o_pace").textContent = fP(S.pace);
+  document.querySelector('label[for="s_pace"]').textContent =
+    S.goal === "gain" ? "Weight gain per week" : "Weight loss per week";
+}
+
 let S=Object.assign({units:"metric",sex:"f",age:30,ht:165,wt:75,gw:65,act:1.375,pace:0.5,style:"bal",goal:"lose"},ld("lp2_s")||{});
 const today=new Date().toDateString();
 let D=ld("lp2_d");if(!D||D.d!==today)D={d:today,log:[],water:0,hab:[]};
@@ -32,7 +109,6 @@ const DB={b:[["Roti / chapati","1 medium",100,3,18,2],["Plain paratha","1",200,4
 const CATS=[["all","All"],["b","Breads & rice"],["d","Curries & protein"],["t","Breakfast"],["n","Snacks"],["f","Fruit & veg"],["m","Dairy & eggs"],["s","Sweets"],["k","Drinks"]];
 const ALL=[];Object.keys(DB).forEach(g=>DB[g].forEach(r=>ALL.push({n:r[0],s:r[1],k:r[2],p:r[3],c:r[4],f:r[5],g:g})));
 let cat="all";
-const SL=[["age","Age","years",18,80,1],["ht","Height","cm",140,200,1],["wt","Weight now","kg",40,150,.5],["gw","Goal weight","kg",35,150,.5],["pace","Weight loss per week","kg",.25,1,.25]];
 const SEG={units:[["metric","Metric: cm, kg"],["imperial","Imperial: ft, lb"]],goal:[["lose","Lose weight"],["maintain","Maintain (TDEE)"],["gain","Gain weight"]],sex:[["f","Female"],["m","Male"]],act:[[1.2,"Desk-bound"],[1.375,"Light"],[1.55,"Moderate"],[1.725,"Very active"]],style:[["bal","Balanced"],["hp","High protein"],["lc","Lower carb"]]};
 const HAB=["Hit my protein target","Walk for 20 minutes","Drink 8 glasses of water","Eat a vegetable at 2 meals","Sleep 7 hours tonight"];
 const MAC={p:{n:"Protein",k:4,col:"var(--p)",why:"Protects muscle while you lose fat and keeps hunger low.",src:"Eggs, dal, paneer, curd, chicken, fish, tofu, soya",max:200},c:{n:"Carbs",k:4,col:"var(--c)",why:"Your body’s main fuel. Pick slow carbs with fibre so energy stays steady.",src:"Oats, millets, whole wheat roti, fruit, vegetables, pulses",max:400},f:{n:"Fat",k:9,col:"var(--f)",why:"Needed for hormones and vitamins, but packed with calories. A little goes far.",src:"Nuts, seeds, olive or mustard oil, avocado, ghee in small amounts",max:120}};
@@ -49,13 +125,25 @@ function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clear
 
 function buildControls(){
 buildSliders();
+const date = document.getElementById("calc-birth-date");
+if (date) {
+  date.required = !(S.onboarding === "complete" || S.done);
+  date.oninput = () => {
+    const age = birthDateAge(date.value);
+    date.setCustomValidity(date.value && !(age >= 18 && age <= 80)
+      ? "Enter a date of birth for someone aged 18 to 80." : "");
+    if (date.value && date.validity.valid) {
+      S.age = age;
+      render();
+    }
+  };
+}
 Object.keys(SEG).forEach(k=>{$("seg_"+k).innerHTML=SEG[k].map(o=>`<button data-v="${o[0]}">${o[1]}</button>`).join("");
 $("seg_"+k).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S[k]=k==="act"?+b.dataset.v:b.dataset.v;render()})})}
 
 function render(){
 if(S.units!==lastU)buildSliders();
-SK.forEach(k=>{$("s_"+k).value=toU(k,S[k]);$("o_"+k).textContent=k==="age"?S.age+" years":k==="ht"?fH(S.ht):k==="pace"?fP(S.pace):fK(S[k])});
-const pl=document.querySelector('label[for="s_pace"]');if(pl){pl.textContent=S.goal==="gain"?"Weight gain per week":"Weight loss per week";pl.closest(".sl").hidden=S.goal==="maintain";$("s_gw").closest(".sl").hidden=S.goal==="maintain"}
+renderCalculatorMeasurements();
 Object.keys(SEG).forEach(k=>[...$("seg_"+k).children].forEach(b=>b.classList.toggle("on",b.dataset.v==String(S[k]))));
 cur=calc();const d=cur;
 tween($("kc"),d.k);tween($("gp"),d.p);tween($("gc"),d.c);tween($("gf"),d.f);
@@ -296,6 +384,7 @@ const welcome=hero.innerHTML;
 const tools=document.querySelectorAll(".home-tools");
 function draw(){
   const user=window.__lpUser;
+  hero.classList.toggle("signed-in-dashboard",!!user);
   $("bandsec").hidden=!!user;
   for(const section of tools)section.hidden=!!user;
   if(!user){hero.innerHTML=welcome;return}
@@ -316,22 +405,25 @@ function draw(){
     <strong class="dash-stat">${stats.logged}/7</strong><p>Days with food logged</p>
     <ol class="dash-week" aria-label="Food logging over the last seven days">${week}</ol></div>`;
 
-  let title, description, action, side, summary="";
+  let title, description, action, side, summary="", primaryLink;
   if(!stats.logged){
     title="Start with one meal";
-    description="Log something you ate today. Your dashboard will start showing patterns as you add entries.";
+    description="Log a meal to start tracking your day.";
     action='<a class="add" href="food.html">Log your first meal</a>';
+    primaryLink="food.html";
     side=complete
       ? `<div class="card"><h2>Your starting estimate</h2><strong class="dash-stat">${cur.k.toLocaleString()}</strong><p>kcal per day</p><a class="text-link" href="calculator.html">View calories and macros →</a></div>`
       : `<div class="card"><h2>${skipped?"Explore your tools":"Set up your plan"}</h2><p>${skipped?"Follow a guide for food logging, movement or daily check-ins.":"Add your measurements, activity and goals to see your starting estimate."}</p><a class="text-link" href="${skipped?"guide.html":"setup.html"}">${skipped?"Open how-to guides":"Continue setup"} →</a></div>`;
   }else if(stats.logged<5){
     title="Build your routine";
     description=`You logged food on ${stats.logged} of the last 7 days. ${loggedToday?"Today’s entry is in.":"Log a meal today to add to your week."}`;
-    action=`<a class="add" href="${loggedToday?"progress.html":"food.html"}">${loggedToday?"Log water and habits":"Log a meal today"}</a>`;
+    primaryLink=loggedToday?"progress.html":"food.html";
+    action=`<a class="add" href="${primaryLink}">${loggedToday?"Log water and habits":"Log a meal today"}</a>`;
     side=weekCard;
   }else{
     title="Review your week";
     description=`You logged food on ${stats.logged} of the last 7 days. Open your charts to see how those days compare.`;
+    primaryLink="performance.html";
     action='<a class="add" href="performance.html">See my performance</a>';
     side=weekCard;
     summary=`<div class="dash-summary">
@@ -341,8 +433,12 @@ function draw(){
   }
   hero.innerHTML=`<h1>Welcome, ${name}.</h1><div class="dash-layout">
     <div class="card dash-main"><h2>${title}</h2><p>${description}</p>${action}</div>${side}</div>${summary}
-    <p class="action-row"><a class="text-link" href="food.html">Food log</a><a class="text-link" href="performance.html">Performance</a><a class="text-link" href="account.html">My account</a>
-    <button class="menu" data-ci>Daily check-in</button></p>`;
+    <nav class="dash-actions" aria-label="Dashboard shortcuts">
+    ${primaryLink==="food.html"?"":'<a href="food.html">Food log</a>'}
+    ${primaryLink==="performance.html"?"":'<a href="performance.html">Performance</a>'}
+    <a href="account.html">My account</a><button type="button" class="menu" data-ci>Daily check-in</button>
+    <button type="button" class="menu dash-ask">Ask for help</button></nav>`;
+  hero.querySelector(".dash-ask").onclick=()=>window.LPchatOpen?.();
 }
 window.addEventListener("lp-auth",draw);
 window.addEventListener("lp-render",draw);
