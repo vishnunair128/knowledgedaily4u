@@ -883,3 +883,72 @@ main:has(#home-loading:not([hidden])) .home-rewards { display: none; }
 #cid .ci-mood button[aria-pressed="true"] { background: var(--brand); color: var(--bt); border-color: var(--brand); }
 #cid .ci-food { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 #cid .ci-food b { flex: none; }
+
+
+/* Ocean and spring green for the installed app's signed-in dashboard. */
+:root:has(body.home-screen-app[data-p="index"] :is(.signed-in-dashboard, #home-loading:not([hidden]))) {
+  color-scheme: dark;
+  --bg: #0d2536;
+  --surf: #15394e;
+  --ink: #f0f9fd;
+  --mut: #b9d9e5;
+  --line: #3f6b80;
+  --brand: #a0ecaa;
+  --bt: #102b23;
+  --pan: #185373;
+  --pant: #f0f9fd;
+  --panm: #dbedf5;
+  --p: #a0ecaa;
+  --c: #a9deed;
+  --f: #68d89a;
+  --warn: #ffe3ac;
+  --warnbg: #423932;
+  background: var(--bg);
+}
+.home-screen-app[data-p="index"] .home-calorie-card {
+  background: linear-gradient(120deg, #185373, #216b90);
+}
+.home-screen-app[data-p="index"] #left { color: var(--brand); }
+.home-screen-app[data-p="index"] .home-add-food:not([open]) {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--bt);
+  padding: 0 !important;
+}
+.home-screen-app[data-p="index"] #home-plus .home-add-food:not([open]) > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 16px;
+  color: var(--bt);
+}
+.home-screen-app[data-p="index"] #home-plus .home-add-food:not([open]) > summary::before {
+  content: "+";
+  font-size: 1.2rem;
+}
+.home-screen-app[data-p="index"] #home-plus .home-add-food:not([open]) > summary::after {
+  content: "→";
+  margin-inline-start: auto;
+}
+.home-screen-app[data-p="index"] #home-plus select {
+  background-color: var(--surf);
+  color: var(--ink);
+  border-color: var(--line);
+}
+.home-screen-app[data-p="index"] #home-plus #water button {
+  min-width: 44px;
+  min-height: 44px;
+  border-color: var(--line);
+}
+.home-screen-app[data-p="index"] #home-plus #water button.on {
+  background: var(--f);
+  border-color: var(--f);
+  color: var(--bt);
+}
+.home-screen-app[data-p="index"] #plus-panel-today .home-check-in {
+  width: 100%;
+  min-height: 44px;
+  color: var(--brand);
+  border-color: var(--line);
+}
