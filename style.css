@@ -783,3 +783,23 @@ body[data-p="index"] .hero1.plus-dashboard { padding-block: 18px 10px; }
 }
 
 main:has(.plus-dashboard) .home-rewards { display: none; }
+
+
+/* Keep the home tracking tabs and workout controls within easy reach. */
+#home-plus { width: min(calc(100% - 28px), 760px); padding: 0 0 18px; }
+#home-plus .home-plus-panel { padding-block: 0; }
+#home-plus .home-plus-tabs {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 3;
+  background: var(--bg);
+}
+#home-plus .muscles-layout { grid-template-columns: minmax(0, 1fr); }
+#home-plus .muscles-layout > * { padding: 14px; min-width: 0; }
+#home-plus .muscles-map { width: min(100%, 155px); }
+#home-plus .muscles-list details { padding: 10px 12px; }
+#home-plus .muscle-log { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-top: 12px; }
+#home-plus .muscle-log label { display: grid; gap: 4px; font-size: .85rem; }
+#home-plus .muscle-log input { width: 7rem; }
+#home-plus .muscle-log .small { flex-basis: 100%; margin: 0; color: var(--mut); }
+.home-plan-status { margin: 0; color: var(--mut); }

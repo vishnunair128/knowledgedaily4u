@@ -297,12 +297,26 @@ $("tg").addEventListener("click",()=>{const r=document.documentElement,dark=r.da
 const th=ld("lp2_t");if(th)document.documentElement.dataset.theme=th;
 const ACT=[["Brisk walk",4.3],["Jogging",7],["Running",9.8],["Cycling",7.5],["Yoga",2.5],["Strength training",5],["HIIT",8],["Swimming",7],["Dancing",5.5],["Skipping",11],["Badminton",5.5],["Cricket",4.8]];
 let ai=0;
-const burnNow=()=>Math.round(ACT[ai][1]*S.wt*(+$("mins").value)/60);
+const workoutCalories=(met,minutes)=>Math.round(met*S.wt*minutes/60);
+const burnNow=()=>workoutCalories(ACT[ai][1],+$("mins").value);
+function logWorkout(name,minutes,met){
+  if(!plusExp()&&(D.wk||[]).length>=2){
+    toast("Free plan: 2 workouts a day. Unlock more with Plus.");
+    location.href="plus.html";
+    return false;
+  }
+  const calories=workoutCalories(met,minutes);
+  (D.wk=D.wk||[]).push({a:name,m:minutes,k:calories});
+  D.burn=(D.burn||0)+calories;
+  toast("Logged "+name+" · "+calories+" estimated kcal");
+  renderDay();
+  return true;
+}
 function renderMove(){$("omin").textContent=$("mins").value;$("burn").textContent=burnNow()}
 $("acts").innerHTML=ACT.map((a,i)=>`<button data-i="${i}" class="${i===0?"on":""}">${a[0]}</button>`).join("");
 $("acts").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;ai=+b.dataset.i;[...$("acts").children].forEach(x=>x.classList.toggle("on",x===b));renderMove()});
 $("mins").addEventListener("input",renderMove);
-$("addb").addEventListener("click",()=>{if(!plusExp()&&(D.wk||[]).length>=2){toast("Free plan: 2 workouts a day. Unlock more with Plus.");location.href="plus.html";return}const x=burnNow();(D.wk=D.wk||[]).push({a:ACT[ai][0],m:+$("mins").value,k:x});D.burn=(D.burn||0)+x;toast("Added "+x+" kcal of exercise");renderDay()});
+$("addb").addEventListener("click",()=>logWorkout(ACT[ai][0],+$("mins").value,ACT[ai][1]));
 function renderWk(){const w=D.wk||[],plus=!!plusExp();$("wl").innerHTML=w.length?w.map((x,i)=>`<div class="fr" style="grid-template-columns:1fr auto auto"><span>${esc(x.a)} <span class="small" style="color:var(--mut)">${x.m} min</span></span><b>${x.k} kcal</b><button data-r="${i}" aria-label="Remove ${esc(x.a)}" style="width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--bg);padding:0">×</button></div>`).join("")+`<p class="small" style="margin:8px 0 0"><b>${w.length}</b> workout${w.length>1?"s":""} today, <b>${D.burn||0}</b> kcal burned in total.</p>`:"";
 $("wcap").textContent=plus?"Plus: log as many workouts as you like.":"Free plan: "+Math.max(0,2-w.length)+" of 2 workouts left today. Plus unlocks unlimited workouts."}
 $("wl").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const i=+b.dataset.r,x=D.wk[i];D.burn=Math.max(0,(D.burn||0)-x.k);D.wk.splice(i,1);renderDay()});
@@ -475,6 +489,12 @@ function draw(){
   hero.classList.toggle("plus-dashboard",paid);
   if(paid)return;
   if(!user){hero.innerHTML=welcome;return}
+  if(plusHome&&plan?.uid!==user.uid){
+    if(!hero.querySelector(".home-plan-status")){
+      hero.innerHTML='<h1>Your home</h1><p class="home-plan-status" role="status">Checking your plan…</p>';
+    }
+    return;
+  }
 
   const stats=LPstats(7);
   const history=ld("lp2_h")||{};
