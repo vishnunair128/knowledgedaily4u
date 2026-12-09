@@ -19,8 +19,8 @@ const back = {
 function addExerciseDemos(cards) {
   let activeDemo;
   for (const card of cards) {
-    const slug = card.dataset.demo;
-    if (!slug) continue;
+    const videoId = card.dataset.video;
+    if (!videoId) continue;
     const summary = card.querySelector("summary");
     const title = summary.firstChild.textContent.trim();
     const section = document.createElement("div");
@@ -34,33 +34,25 @@ function addExerciseDemos(cards) {
     const media = document.createElement("div");
     media.className = "exercise-demo-media";
     media.hidden = true;
-    const image = document.createElement("img");
-    image.width = 360;
-    image.height = 200;
-    image.alt = "Animated form demonstration for " + title;
-    const status = document.createElement("p");
-    status.className = "small";
-    status.setAttribute("role", "status");
-    status.hidden = true;
-    media.append(image,status);
+    const link = document.createElement("a");
+    link.className = "small";
+    link.href = "https://www.youtube.com/watch?v=" + videoId;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "Watch on YouTube";
+    link.setAttribute("aria-label", "Watch " + title + " on YouTube (opens in a new tab)");
+    media.append(link);
     section.append(button,media);
     summary.after(section);
 
     function stop() {
       media.hidden = true;
-      image.removeAttribute("src");
-      status.hidden = true;
+      media.querySelector("iframe")?.remove();
       button.textContent = "Play demo";
       button.setAttribute("aria-label", "Play " + title + " demo");
       button.setAttribute("aria-pressed", "false");
       if (activeDemo === stop) activeDemo = null;
     }
-    image.addEventListener("error", () => {
-      if (media.hidden || !image.hasAttribute("src")) return;
-      image.hidden = true;
-      status.hidden = false;
-      status.textContent = "The demo couldn’t load. Stop the demo and try again, or use the written steps below.";
-    });
     button.addEventListener("click", () => {
       if (activeDemo === stop) {
         stop();
@@ -69,8 +61,15 @@ function addExerciseDemos(cards) {
       activeDemo?.();
       activeDemo = stop;
       media.hidden = false;
-      image.hidden = false;
-      image.src = "exercise-demos/" + slug + ".gif";
+      if (media.clientWidth >= 200) {
+        const player = document.createElement("iframe");
+        player.title = title + " form demonstration";
+        player.src = "https://www.youtube-nocookie.com/embed/" + videoId + "?autoplay=1";
+        player.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+        player.allowFullscreen = true;
+        player.referrerPolicy = "strict-origin-when-cross-origin";
+        media.prepend(player);
+      }
       button.textContent = "Stop demo";
       button.setAttribute("aria-label", "Stop " + title + " demo");
       button.setAttribute("aria-pressed", "true");
@@ -206,7 +205,7 @@ if (explorer) {
     message.hidden = false;
     message.textContent = "Loading exercises…";
     try {
-      const response = await fetch("muscles.html?v=exercise-demos");
+      const response = await fetch("muscles.html?v=filmed-demos");
       if (!response.ok) throw new Error("Exercises unavailable");
       const page = new DOMParser().parseFromString(await response.text(), "text/html");
       const layout = page.querySelector(".muscles-layout");
