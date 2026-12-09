@@ -772,11 +772,8 @@ body[data-p="index"] .hero1.plus-dashboard { padding-block: 18px 10px; }
 .home-plus-panel summary { cursor: pointer; font-weight: 700; }
 .home-plus-panel details[open] > summary { margin-bottom: 12px; }
 .home-plus-food-list { max-height: 300px; overflow-y: auto; padding: 6px 12px; }
-#plus-panel-today .ringbox { max-width: 145px; }
-#plus-panel-today #left { font-size: 1.7rem !important; }
 #plus-panel-history #pcards { margin: 0 !important; }
 @media (max-width: 480px) {
-  .home-plus-tabs button { font-size: .72rem; }
   #home-plus .water { display: grid; grid-template-columns: repeat(4, max-content); }
   #home-plus .cust { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #home-plus .cust > :first-child { grid-column: 1 / -1; }
@@ -788,7 +785,7 @@ main:has(.plus-dashboard) .home-rewards { display: none; }
 /* Keep the home tracking tabs and workout controls within easy reach. */
 #home-plus { width: min(calc(100% - 28px), 760px); padding: 0 0 18px; }
 #home-plus .home-plus-panel { padding-block: 0; }
-#home-plus .home-plus-tabs {
+#home-plus .home-plus-navigation {
   position: sticky;
   top: env(safe-area-inset-top, 0px);
   z-index: 3;
@@ -803,3 +800,40 @@ main:has(.plus-dashboard) .home-rewards { display: none; }
 #home-plus .muscle-log input { width: 7rem; }
 #home-plus .muscle-log .small { flex-basis: 100%; margin: 0; color: var(--mut); }
 .home-plan-status { margin: 0; color: var(--mut); }
+
+.home-plus-navigation { margin-bottom: 14px; padding-block: 3px; }
+.home-plus-navigation .home-plus-tabs { margin-bottom: 0; }
+.home-plus-switch, .home-activity-choice { display: none; }
+#home-plus .home-calorie-card h3 { margin-bottom: 4px; }
+.home-calorie-card p { margin: 0 0 8px; }
+.home-calorie-card #left { font-size: 1.45rem; }
+#home-plus #muscle-options { display: none; }
+#home-plus .muscles-phone-filter, #home-plus .muscles-filter {
+  display: grid;
+  grid-template-columns: minmax(70px, 1fr) minmax(0, 2.5fr);
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+#home-plus .muscles-picker select { min-height: 48px; width: 100%; }
+#home-plus .home-body-map > :not(summary) { margin-bottom: 10px; }
+#home-plus .home-body-map .muscles-map { width: min(100%, 195px); }
+@media (max-width: 600px) {
+  .home-plus-navigation .home-plus-tabs, #plus-panel-move #acts { display: none; }
+  .home-plus-switch, .home-activity-choice {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+  }
+  .home-plus-switch select, .home-activity-choice select {
+    min-height: 48px;
+    width: 100%;
+    padding: 8px 12px;
+    font-size: 1rem;
+  }
+  #home-plus :is(#dietseg, #range) button { min-height: 44px; }
+  #home-plus summary { display: list-item; min-height: 25px; }
+  #home-plus .muscle-log :is(input,button) { min-height: 44px; }
+}

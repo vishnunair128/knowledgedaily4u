@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="96x96" href="lean-plate-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=home-muscles"><link rel="stylesheet" href="muscles.css?v=phone"></head><body data-p="index"><div class="wrap">
+<link rel="stylesheet" href="style.css?v=phone-controls"><link rel="stylesheet" href="muscles.css?v=phone"></head><body data-p="index"><div class="wrap">
 <nav><a class="logo" href="./"><img src="lean-plate-logo.jpg" width="640" height="640" alt="Lean Plate"></a><div class="navr"><button class="menu" id="menub" aria-haspopup="dialog">Menu</button><button class="icon" id="tg" aria-label="Switch light and dark mode">◐</button></div></nav>
 <dialog id="menud" class="menud"><div class="mh"><span>Menu</span><button class="icon" data-close aria-label="Close menu">×</button></div><div class="mg"><div><h3>Plan</h3><a href="calculator.html"><b>Calculator</b><span>Your calories, TDEE and macros</span></a><a href="meals.html"><b>Meals</b><span>Meal ideas for your day</span></a></div><div><h3>Track</h3><a href="food.html"><b>Food log</b><span>Search foods and log your day</span></a><a href="move.html"><b>Move</b><span>Workouts and calories burned</span></a><a href="muscles.html"><b>Muscle Explorer</b><span>Find exercises by muscle</span></a><a href="progress.html"><b>Progress</b><span>Health check, weight and habits</span></a><a href="performance.html"><b>Performance</b><span>Your charts and streaks</span></a></div><div><h3>Learn</h3><a href="macros.html"><b>Macros</b><span>Protein, carbs and fat</span></a><a href="myths.html"><b>Myths and facts</b><span>Checked against research</span></a><a href="faq.html"><b>FAQ</b><span>Common questions</span></a></div><div><h3>More</h3><a href="./" aria-current="page"><b>Home</b><span>The start page</span></a><a href="plus.html"><b>Lean Plate Plus</b><span>Plans from ₹9</span></a><a href="account.html"><b>My account</b><span>Your profile and progress</span></a><a href="contact-us.html"><b>Support</b><span>Get help with Lean Plate</span></a><a href="suggestions.html"><b>Suggestions</b><span>Tell us what to build next</span></a><a href="https://www.instagram.com/leanplateapp/" target="_blank" rel="noopener noreferrer"><b>Instagram</b><span>@leanplateapp</span></a></div></div></dialog>
 <main id="top">
@@ -29,6 +29,16 @@
   </div>
 </header>
 <section id="home-plus" aria-label="Plus tracking" hidden>
+  <div class="home-plus-navigation">
+  <label class="home-plus-switch">Tracking tool
+    <select id="home-tracking-view">
+      <option value="plus-tab-today">Today</option>
+      <option value="plus-tab-meals">Meals</option>
+      <option value="plus-tab-move">Workouts</option>
+      <option value="plus-tab-progress">Progress</option>
+      <option value="plus-tab-history">History</option>
+    </select>
+  </label>
   <div class="seg home-plus-tabs" role="tablist" aria-label="Tracking tools">
     <button type="button" id="plus-tab-today" role="tab" aria-controls="plus-panel-today" aria-selected="true" tabindex="0" class="on">Today</button>
     <button type="button" id="plus-tab-meals" role="tab" aria-controls="plus-panel-meals" aria-selected="false" tabindex="-1">Meals</button>
@@ -36,32 +46,39 @@
     <button type="button" id="plus-tab-progress" role="tab" aria-controls="plus-panel-progress" aria-selected="false" tabindex="-1">Progress</button>
     <button type="button" id="plus-tab-history" role="tab" aria-controls="plus-panel-history" aria-selected="false" tabindex="-1">History</button>
   </div>
-  <section class="home-plus-panel" id="plus-panel-today" role="tabpanel" aria-labelledby="plus-tab-today" tabindex="0">
+  </div>
+  <section class="home-plus-panel" id="plus-panel-today" role="tabpanel" aria-labelledby="plus-tab-today" aria-label="Today" tabindex="0">
 <details class="card"><summary>Add food</summary><div id="fav" class="only-in" style="margin-bottom:22px"></div><input type="text" id="fs" placeholder="Search a food, e.g. roti, biryani, apple" aria-label="Search foods" style="margin-bottom:16px"><div class="chips" id="cats"></div><div class="card home-plus-food-list" id="flist"></div>
 <details><summary>Can’t find it? Add your own food</summary><div class="cust"><input type="text" id="cn" placeholder="Name"><input type="number" id="ck" placeholder="kcal" min="0" inputmode="decimal"><input type="number" id="cp" placeholder="Protein g" min="0" inputmode="decimal"><input type="number" id="cc" placeholder="Carbs g" min="0" inputmode="decimal"><input type="number" id="cf" placeholder="Fat g" min="0" inputmode="decimal"></div><p style="margin:14px 0 0"><button class="add" id="cadd">Add food</button></p></details></details>
-<div class="card"><div class="ringbox" style="width:min(100%,220px)"><svg class="ring" viewBox="0 0 180 180" aria-hidden="true"><circle cx="90" cy="90" r="74" style="stroke:var(--line)"/><circle id="lr" cx="90" cy="90" r="74" stroke="var(--brand)"/></svg><div class="mid"><div class="n" id="left" style="font-size:2.4rem">0</div><div class="small" style="color:var(--mut)" id="leftl">kcal left</div></div></div><div style="margin-top:28px" id="prog"></div></div>
+<div class="card home-calorie-card">
+  <h3>Daily calories</h3>
+  <p><strong id="left">0</strong> <span id="leftl">kcal left</span></p>
+  <details><summary>Protein, carbs and fat</summary><div id="prog"></div></details>
+</div>
 <details class="card"><summary>Food log</summary><div id="list"></div><p class="small" style="color:var(--mut)" id="none">Nothing logged yet. Open Add food to log your first entry.</p><p class="small" style="color:var(--mut)">Use + and − to change servings. Half servings work too.</p><p style="margin:14px 0 0"><button class="add ghosta" id="clr" style="margin-left:0">Clear today</button></p></details>
 <div class="card"><h3>Water</h3><div class="water" id="water"></div><p class="small" style="color:var(--mut);margin:8px 0 0" id="wn"></p></div>
 <details class="card"><summary>Today’s habits</summary><div class="habits" id="hab"></div><p class="small" id="hn" style="color:var(--mut)"></p></details>
 <p><button type="button" class="menu" data-ci>Daily check-in</button></p>
   </section>
-  <section class="home-plus-panel" id="plus-panel-meals" role="tabpanel" aria-labelledby="plus-tab-meals" tabindex="0" hidden>
+  <section class="home-plus-panel" id="plus-panel-meals" role="tabpanel" aria-labelledby="plus-tab-meals" aria-label="Meals" tabindex="0" hidden>
 <div class="seg" id="dietseg" style="max-width:340px;margin-bottom:14px"><button data-v="veg" class="on">Vegetarian</button><button data-v="nv">Non-vegetarian</button></div>
 <div class="card" id="mp"></div>
   </section>
-  <section class="home-plus-panel" id="plus-panel-move" role="tabpanel" aria-labelledby="plus-tab-move" tabindex="0" hidden>
+  <section class="home-plus-panel" id="plus-panel-move" role="tabpanel" aria-labelledby="plus-tab-move" aria-label="Workouts" tabindex="0" hidden>
 <details class="card" id="home-muscle-explorer">
   <summary>Muscle Explorer</summary>
   <div id="home-muscle-results"></div>
   <p class="small" id="home-muscle-status" role="status" hidden></p>
 </details>
-<div class="card"><h3>Log a workout</h3><div class="seg" id="acts"></div>
+<div class="card"><h3>Log a workout</h3>
+<label class="home-activity-choice" for="home-activity">Activity<select id="home-activity"></select></label>
+<div class="seg" id="acts"></div>
 <div class="sl" style="margin-top:16px"><div class="t"><label for="mins">Time</label><span><b id="omin">30</b> minutes</span></div><input type="range" id="mins" min="5" max="120" step="5" value="30"></div>
 <p style="margin:0"><span class="big" id="burn">0</span> <span>kcal burned</span> <button class="add" id="addb" style="margin-left:12px">Add to today</button></p>
 <div id="wl" style="margin-top:12px"></div><p class="small" id="wcap" style="margin:8px 0 0"></p><p class="small" style="color:var(--mut);margin:8px 0 0" id="bn"></p>
 <details><summary>Try a 20-minute routine with no equipment</summary><p style="margin:10px 0 0">Do each move for 40 seconds with 20 seconds of rest, and repeat the circuit 3 times: squats, push-ups (on your knees if needed), glute bridges, plank, reverse lunges, and jumping jacks or marching on the spot. Warm up with 2 minutes of easy walking and stretch at the end.</p></details></div>
   </section>
-  <section class="home-plus-panel" id="plus-panel-progress" role="tabpanel" aria-labelledby="plus-tab-progress" tabindex="0" hidden>
+  <section class="home-plus-panel" id="plus-panel-progress" role="tabpanel" aria-labelledby="plus-tab-progress" aria-label="Progress" tabindex="0" hidden>
 <div class="card" id="wtc"><h3>Weight tracker</h3><svg id="wc" viewBox="0 0 300 120" style="width:100%"></svg><p class="small" id="wsum" style="color:var(--mut)"></p>
 <p style="margin:0;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="number" id="wi" step="0.1" inputmode="decimal" aria-label="Today’s weight" style="width:110px"><select id="wu" aria-label="Weight unit" style="width:auto;padding:9px 8px"><option value="kg">kg</option><option value="lb">lb</option></select><button class="add" id="wadd">Log weight</button><button id="wun" style="all:unset;cursor:pointer;color:var(--mut)">Undo last</button></p></div>
 <section class="card steps-card" id="steps" aria-labelledby="steps-heading">
@@ -85,7 +102,7 @@
 </section>
 <details class="card"><summary>Health check (BMI)</summary><div id="hc"></div></details>
   </section>
-  <section class="home-plus-panel" id="plus-panel-history" role="tabpanel" aria-labelledby="plus-tab-history" tabindex="0" hidden>
+  <section class="home-plus-panel" id="plus-panel-history" role="tabpanel" aria-labelledby="plus-tab-history" aria-label="History" tabindex="0" hidden>
 <div class="seg" id="range"><button data-r="7" class="on">Last 7 days</button><button data-r="30">30 days</button><button data-r="90">90 days</button></div><div class="pg" id="pcards" style="margin-bottom:16px"></div><div class="card"><h3>Calories each day</h3><svg id="pc1" viewBox="0 0 600 190" style="width:100%" role="img" aria-label="Bar chart of calories each day against your target"></svg><p class="small" style="color:var(--mut);margin:0">Lighter bars with a dashed outline are more than 10% above your target. The dashed horizontal line marks your target.</p></div><div class="card" style="margin-top:16px"><h3>Weight</h3><svg id="pc2" viewBox="0 0 600 190" style="width:100%" role="img" aria-label="Line chart of your weight over time"></svg></div><div class="card" style="margin-top:16px"><h3>What this means</h3><p id="pins" style="margin:0"></p></div>
   </section>
 </section>
@@ -170,4 +187,4 @@
     </div></details>
   </div>
   <p class="home-footer-note">Estimates are for general information. Talk to a clinician before changing your diet if you’re under 18, pregnant or managing a health condition.</p>
-</footer></div><div id="toast" role="status"></div><script src="app.js?v=home-muscles"></script><script src="extras.js?v=ui-dec08"></script><script src="steps.js?v=plus-home"></script><script type="module" src="muscles.js?v=home-muscles"></script><script type="module" src="firebase-sync.js?v=setup-flow"></script></body></html>
+</footer></div><div id="toast" role="status"></div><script src="app.js?v=phone-controls"></script><script src="extras.js?v=ui-dec08"></script><script src="steps.js?v=plus-home"></script><script type="module" src="muscles.js?v=phone-controls"></script><script type="module" src="firebase-sync.js?v=setup-flow"></script></body></html>

@@ -152,6 +152,17 @@ if (explorer) {
         if (!uid || plan?.uid !== uid || plan.exp <= Date.now()) return false;
         return logWorkout(name, minutes, ACT.find(([activity]) => activity === "Strength training")[1]);
       });
+      const picker = layout.querySelector(".muscles-picker");
+      const map = document.createElement("details");
+      map.className = "home-body-map";
+      const label = document.createElement("summary");
+      label.textContent = "Show body map";
+      const view = picker.querySelector('[role="group"][aria-label="Body view"]');
+      map.append(label, view, picker.querySelector("#muscle-map"), picker.querySelector(".muscles-art-credit"));
+      picker.querySelector("#muscle-picker-title").parentElement.remove();
+      picker.removeAttribute("aria-labelledby");
+      picker.setAttribute("aria-label", "Exercise filters");
+      picker.append(map);
       message.hidden = true;
     } catch {
       content.replaceChildren();

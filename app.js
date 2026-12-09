@@ -314,7 +314,21 @@ function logWorkout(name,minutes,met){
 }
 function renderMove(){$("omin").textContent=$("mins").value;$("burn").textContent=burnNow()}
 $("acts").innerHTML=ACT.map((a,i)=>`<button data-i="${i}" class="${i===0?"on":""}">${a[0]}</button>`).join("");
-$("acts").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;ai=+b.dataset.i;[...$("acts").children].forEach(x=>x.classList.toggle("on",x===b));renderMove()});
+const homeActivity=document.getElementById("home-activity");
+function selectActivity(index){
+  ai=index;
+  [...$("acts").children].forEach(button=>button.classList.toggle("on",+button.dataset.i===index));
+  if(homeActivity)homeActivity.value=String(index);
+  renderMove();
+}
+$("acts").addEventListener("click",event=>{
+  const button=event.target.closest("button");
+  if(button)selectActivity(+button.dataset.i);
+});
+if(homeActivity){
+  homeActivity.append(...ACT.map(([activity],index)=>new Option(activity,String(index))));
+  homeActivity.onchange=()=>selectActivity(Number(homeActivity.value));
+}
 $("mins").addEventListener("input",renderMove);
 $("addb").addEventListener("click",()=>logWorkout(ACT[ai][0],+$("mins").value,ACT[ai][1]));
 function renderWk(){const w=D.wk||[],plus=!!plusExp();$("wl").innerHTML=w.length?w.map((x,i)=>`<div class="fr" style="grid-template-columns:1fr auto auto"><span>${esc(x.a)} <span class="small" style="color:var(--mut)">${x.m} min</span></span><b>${x.k} kcal</b><button data-r="${i}" aria-label="Remove ${esc(x.a)}" style="width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--bg);padding:0">×</button></div>`).join("")+`<p class="small" style="margin:8px 0 0"><b>${w.length}</b> workout${w.length>1?"s":""} today, <b>${D.burn||0}</b> kcal burned in total.</p>`:"";
@@ -448,8 +462,10 @@ const welcome=hero.innerHTML;
 const tools=document.querySelectorAll(".home-tools");
 const plusHome=document.getElementById("home-plus");
 const tabs=plusHome?[...plusHome.querySelectorAll('[role="tab"]')]:[];
+const trackingView=document.getElementById("home-tracking-view");
 let dashboardUid=null;
 function selectTab(next){
+  if(trackingView)trackingView.value=next.id;
   tabs.forEach(tab=>{
     const selected=tab===next;
     tab.setAttribute("aria-selected",String(selected));
@@ -469,6 +485,7 @@ tabs.forEach((tab,i)=>{
     tabs[next].focus();
   };
 });
+if(trackingView)trackingView.onchange=()=>selectTab(document.getElementById(trackingView.value));
 function draw(){
   const user=window.__lpUser;
   hero.classList.toggle("signed-in-dashboard",!!user);
