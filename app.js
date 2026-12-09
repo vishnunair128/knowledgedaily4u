@@ -471,6 +471,9 @@ window.addEventListener("lp-auth",draw);draw();
 (function(){
 const hero=document.getElementById("hero1");
 if(!hero)return;
+if(navigator.standalone===true||matchMedia("(display-mode: standalone)").matches){
+  document.body.classList.add("home-screen-app");
+}
 const welcome=hero.innerHTML;
 const tools=document.querySelectorAll(".home-tools");
 const plusHome=document.getElementById("home-plus");
