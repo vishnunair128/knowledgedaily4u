@@ -10,6 +10,10 @@
   const accountEmail = document.getElementById("plus-account-email");
   const emailInput = document.getElementById("plus-confirm-email");
   const billing = document.getElementById("plus-billing-summary");
+  const dialogStatus = document.getElementById("plus-confirm-status");
+  const signIn = document.getElementById("plus-confirm-sign-in");
+  const checkAvailability = document.getElementById("plus-confirm-retry");
+  const continueButton = document.getElementById("plus-confirm-continue");
   const plans = {
     monthly: { firstPeriod: "1 month", renewal: "₹9 every month" },
     quarterly: { firstPeriod: "3 months", renewal: "₹25 every 3 months" },
@@ -18,15 +22,38 @@
   let selection = null;
   let busy = false;
   let checkoutLibrary;
+  let checkingPlan = false;
+
+  function checkoutBlocker(account, plan) {
+    if (!account) return "Sign in to start a subscription.";
+    if (!account.emailVerified || !account.email) return "Use a Lean Plate account with a verified email to subscribe.";
+    if (!plan || plan.uid !== account.uid || checkingPlan) return "Checking your Plus account…";
+    if (plan.exp > Date.now()) return "Plus is already active on this account.";
+    if (plan.canCancel) return "This account already has a subscription. Check Your plan to manage it.";
+    if (plan.unavailable) return "We couldn’t check checkout availability. Try again.";
+    if (plan.checkoutEnabled !== true) return "New subscriptions are temporarily unavailable.";
+    return "";
+  }
+
+  function renderConfirmation() {
+    if (!selection || !confirmation.open) return;
+    const account = window.__lpUser;
+    const plan = window.LPplan;
+    const blocker = checkoutBlocker(account, plan);
+    accountEmail.textContent = account?.email || "Sign in to see your account email";
+    dialogStatus.textContent = blocker;
+    dialogStatus.hidden = !blocker;
+    signIn.hidden = Boolean(account);
+    checkAvailability.hidden = !account?.emailVerified || checkingPlan || !blocker ||
+      Boolean(plan?.uid === account.uid && (plan.exp > Date.now() || plan.canCancel));
+    emailInput.disabled = continueButton.disabled = Boolean(blocker) || busy;
+  }
 
   function render() {
     const user = window.__lpUser;
     const plan = window.LPplan;
-    const active = plan?.exp > Date.now();
     const available = plan?.uid === user?.uid && plan?.checkoutEnabled === true;
-    for (const button of buttons) {
-      button.disabled = !available || busy || active || plan?.canCancel === true;
-    }
+    for (const button of buttons) button.disabled = busy;
     availability.textContent = !user ? "Sign in to check whether you can subscribe."
       : !plan ? "Checking whether checkout is available…"
       : plan.unavailable ? "Checkout status is unavailable. Check again shortly."
@@ -41,6 +68,7 @@
       note.hidden = false;
       note.textContent = "Auto-renewal is off. Plus continues through the paid period.";
     }
+    renderConfirmation();
   }
 
   function loadCheckout() {
@@ -78,28 +106,36 @@
       : "No active Plus payment yet. If you completed checkout, wait and check again before retrying.";
   }
 
-  function confirmPlan(plan) {
+  async function checkPlanForConfirmation() {
+    if (checkingPlan) return;
     const account = window.__lpUser;
-    if (!account?.emailVerified || !account.email) {
-      status.textContent = "Sign in with a verified email to subscribe.";
-      return;
+    if (!account) return;
+    checkingPlan = true;
+    renderConfirmation();
+    try {
+      await window.LPrefreshPlan?.();
+    } finally {
+      checkingPlan = false;
+      renderConfirmation();
     }
+  }
+
+  function confirmPlan(plan) {
     if (!plans[plan] || busy || confirmation.open) return;
+    const account = window.__lpUser;
     selection = { account, plan };
-    accountEmail.textContent = account.email;
     const { firstPeriod, renewal } = plans[plan];
     billing.textContent = `Your first paid period is ${firstPeriod} from activation. It renews automatically at ${renewal} unless canceled or the billing term ends.`;
     emailInput.value = "";
     emailInput.setCustomValidity("");
     confirmation.showModal();
+    renderConfirmation();
+    if (account?.emailVerified && (!window.LPplan || window.LPplan.unavailable)) checkPlanForConfirmation();
+    if (!emailInput.disabled) emailInput.focus();
   }
 
   async function subscribe({ account, plan }, email) {
-    if (busy || window.__lpUser !== account || window.LPplan?.checkoutEnabled !== true) return;
-    if (!account || window.LPplan?.uid !== account.uid) {
-      window.dispatchEvent(new CustomEvent("lp-open", { detail: "in" }));
-      return;
-    }
+    if (busy || window.__lpUser !== account || checkoutBlocker(account, window.LPplan)) return;
     busy = true;
     status.textContent = "Opening secure checkout…";
     render();
@@ -143,11 +179,16 @@
   emailInput.addEventListener("input", () => emailInput.setCustomValidity(""));
   document.getElementById("plus-confirm-cancel").addEventListener("click", () => confirmation.close());
   confirmation.addEventListener("close", () => { selection = null; });
+  signIn.addEventListener("click", () => {
+    confirmation.close();
+    window.dispatchEvent(new CustomEvent("lp-open", { detail: "in" }));
+  });
+  checkAvailability.addEventListener("click", checkPlanForConfirmation);
   emailForm.addEventListener("submit", event => {
     event.preventDefault();
     const current = selection;
-    if (!current || current.account !== window.__lpUser) {
-      confirmation.close();
+    if (!current || current.account !== window.__lpUser || checkoutBlocker(current.account, window.LPplan)) {
+      renderConfirmation();
       return;
     }
     const email = emailInput.value.trim().toLowerCase();
