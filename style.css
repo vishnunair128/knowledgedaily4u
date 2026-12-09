@@ -147,7 +147,6 @@ dialog.menud{max-width:760px;width:calc(100% - 32px);padding:30px}
 details.dt{margin-top:22px;border-top:1px solid rgba(255,255,255,.18);padding-top:14px}details.dt summary{color:var(--pant);font-weight:700;cursor:pointer}
 .panel{padding:34px;border-radius:30px;position:static}
 /* check-in + chat */
-dialog#cid{max-width:560px;width:calc(100% - 32px);padding:34px}
 dialog#cid textarea,#chf input{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;margin:6px 0 14px}
 .mood{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.mood button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 4px;border-radius:18px;font-size:.85rem}.mood button span{font-size:1.8rem}.mood button:hover{border-color:var(--brand)}
 #chatb{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:30;border:0;border-radius:999px;padding:14px 22px;background:var(--brand);color:var(--bt);box-shadow:0 14px 30px -10px rgba(0,0,0,.26)}
@@ -851,3 +850,36 @@ main:has(.plus-dashboard) .home-rewards { display: none; }
 #home-loading > div:last-child { height: 124px; }
 main:has(#home-loading:not([hidden])) .home-notes,
 main:has(#home-loading:not([hidden])) .home-rewards { display: none; }
+
+/* Daily check-in */
+#cid {
+  width: min(100% - 28px, 470px);
+  max-width: none;
+  max-height: min(680px, 90dvh);
+  padding: 0;
+  overflow: hidden;
+}
+#cid[open] { display: flex; flex-direction: column; }
+#cid::backdrop { background: rgb(0 0 0 / .58); }
+#cid .ci-header, #cid .ci-footer { flex: none; padding: 12px clamp(16px, 5vw, 24px); }
+#cid .ci-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); }
+#cid .ci-header h2 { margin: 0; font-size: 1rem; }
+#cid .ci-header .icon { width: 44px; height: 44px; }
+#cid .ci-content { min-height: 0; padding: 20px clamp(16px, 5vw, 24px); overflow-y: auto; overscroll-behavior: contain; }
+#cid .ci-content h3 { margin: 0 0 10px; font-size: clamp(1.25rem, 5vw, 1.5rem); }
+#cid .ci-content h3:focus { outline: none; }
+#cid .ci-content p { margin: 8px 0; }
+#cid textarea { margin: 8px 0 0; font-size: 1rem; }
+#cid .ci-footer { border-top: 1px solid var(--line); }
+#cid .ci-actions { display: flex; gap: 10px; }
+#cid .ci-actions .add { flex: 1; min-height: 46px; margin: 0; }
+#cid .ci-back, #cid .ci-optional { min-height: 44px; background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; }
+#cid .ci-optional { display: block; width: 100%; margin-bottom: 8px; text-align: center; }
+#cid .ci-field { display: grid; gap: 6px; margin-top: 12px; font-weight: 700; }
+#cid .ci-field :is(input,select) { width: 100%; min-height: 46px; font-size: 1rem; }
+#cid .ci-mood { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+#cid .ci-mood button, #cid .chips button { min-height: 44px; }
+#cid .ci-mood button { background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+#cid .ci-mood button[aria-pressed="true"] { background: var(--brand); color: var(--bt); border-color: var(--brand); }
+#cid .ci-food { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+#cid .ci-food b { flex: none; }
