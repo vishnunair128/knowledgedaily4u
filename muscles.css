@@ -79,3 +79,9 @@
     font-weight: 400;
   }
 }
+
+.exercise-demo { display: grid; gap: 8px; margin-top: 10px; }
+.exercise-demo .menu { justify-self: start; min-height: 44px; }
+.exercise-demo-media img { display: block; width: min(100%, 360px); height: auto; border: 1px solid var(--line); border-radius: 10px; background: #0d2536; }
+.exercise-demo-media p, .exercise-form { margin: 8px 0 2px; color: var(--mut); font-size: .9rem; }
+.exercise-form strong { color: var(--ink); }

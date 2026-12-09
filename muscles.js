@@ -16,6 +16,71 @@ const back = {
   "Calves": [118, 275],
 };
 
+function addExerciseDemos(cards) {
+  let activeDemo;
+  for (const card of cards) {
+    const slug = card.dataset.demo;
+    if (!slug) continue;
+    const summary = card.querySelector("summary");
+    const title = summary.firstChild.textContent.trim();
+    const section = document.createElement("div");
+    section.className = "exercise-demo";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "menu";
+    button.textContent = "Play demo";
+    button.setAttribute("aria-label", "Play " + title + " demo");
+    button.setAttribute("aria-pressed", "false");
+    const media = document.createElement("div");
+    media.className = "exercise-demo-media";
+    media.hidden = true;
+    const image = document.createElement("img");
+    image.width = 360;
+    image.height = 200;
+    image.alt = "Animated form demonstration for " + title;
+    const status = document.createElement("p");
+    status.className = "small";
+    status.setAttribute("role", "status");
+    status.hidden = true;
+    media.append(image,status);
+    section.append(button,media);
+    summary.after(section);
+
+    function stop() {
+      media.hidden = true;
+      image.removeAttribute("src");
+      status.hidden = true;
+      button.textContent = "Play demo";
+      button.setAttribute("aria-label", "Play " + title + " demo");
+      button.setAttribute("aria-pressed", "false");
+      if (activeDemo === stop) activeDemo = null;
+    }
+    image.addEventListener("error", () => {
+      if (media.hidden || !image.hasAttribute("src")) return;
+      image.hidden = true;
+      status.hidden = false;
+      status.textContent = "The demo couldn’t load. Stop the demo and try again, or use the written steps below.";
+    });
+    button.addEventListener("click", () => {
+      if (activeDemo === stop) {
+        stop();
+        return;
+      }
+      activeDemo?.();
+      activeDemo = stop;
+      media.hidden = false;
+      image.hidden = false;
+      image.src = "exercise-demos/" + slug + ".gif";
+      button.textContent = "Stop demo";
+      button.setAttribute("aria-label", "Stop " + title + " demo");
+      button.setAttribute("aria-pressed", "true");
+    });
+    card.addEventListener("toggle", () => {
+      if (!card.open && activeDemo === stop) stop();
+    });
+  }
+}
+
 function initMuscles(root, onLog) {
   const form = root.querySelector("#muscle-controls");
   const map = root.querySelector("#muscle-map");
@@ -31,6 +96,7 @@ function initMuscles(root, onLog) {
   const results = root.querySelector("#muscle-results-title");
   const status = root.querySelector("#muscle-count");
   const cards = [...root.querySelectorAll("#exercise-list details")];
+  addExerciseDemos(cards);
   const views = [...root.querySelectorAll("[data-muscle-view]")];
   const groups = [...new Set([...Object.keys(front), ...Object.keys(back)])];
   let side = "front";
@@ -140,7 +206,7 @@ if (explorer) {
     message.hidden = false;
     message.textContent = "Loading exercises…";
     try {
-      const response = await fetch("muscles.html");
+      const response = await fetch("muscles.html?v=exercise-demos");
       if (!response.ok) throw new Error("Exercises unavailable");
       const page = new DOMParser().parseFromString(await response.text(), "text/html");
       const layout = page.querySelector(".muscles-layout");
