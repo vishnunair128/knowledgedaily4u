@@ -203,6 +203,7 @@ b.onclick=()=>open();p.querySelector("#chx").onclick=()=>{p.hidden=true;b.hidden
   const note = document.getElementById("pmsg");
   const controls = document.getElementById("payauto");
   const signIn = document.getElementById("paynote");
+  if (!controls || !note || !signIn) return;
   const update = () => {
     const signedIn = Boolean(window.__lpUser);
     controls.hidden = !signedIn;
