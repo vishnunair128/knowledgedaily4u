@@ -369,6 +369,8 @@ const days=n=>{const a=[];for(let i=n-1;i>=0;i--){const d=new Date();d.setDate(d
 const fd=d=>new Date(d+"T00:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"});
 const card=(l,b,s)=>`<div class="card"><div class="small" style="color:var(--mut)">${l}</div><div class="big" style="font-size:2.1rem;margin:4px 0">${b}</div><div class="small" style="color:var(--mut)">${s}</div></div>`;
 function perf(){
+const homePanel=document.getElementById("plus-panel-history");
+if(homePanel?.closest("[hidden]"))return;
 const H=ld("lp2_h")||{},Wt=ld("lp2_w")||[],ds=days(R),rows=ds.map(d=>[d,H[d]||null]),lg=rows.filter(r=>r[1]&&r[1].k>0),n=lg.length,tg=cur.k||0,any=rows.filter(r=>r[1]).length;
 const sum=f=>rows.reduce((a,r)=>a+(r[1]?f(r[1]):0),0),avg=n?Math.round(lg.reduce((a,r)=>a+r[1].k,0)/n):0;
 let streak=0;{const all=days(400).reverse();let i=(H[all[0]]&&H[all[0]].k>0)?0:1;for(;i<all.length;i++){const e=H[all[i]];if(e&&e.k>0)streak++;else break}}
@@ -378,7 +380,7 @@ $("pcards").innerHTML=card("Average daily calories",n?avg.toLocaleString()+" kca
 +card("Workouts",sum(e=>e.wk||0),sum(e=>e.b||0).toLocaleString()+" kcal burned")
 +card("Water",any?(sum(e=>e.w||0)/any).toFixed(1)+" glasses":"No data","Average per logged day, goal 8")
 +card("Habits done",any?Math.round(sum(e=>e.h||0)/any/HAB.length*100)+"%":"No data","Average per logged day")
-+card("Weight change",wch===null?"Not enough data":fD(wch),"Log weight on the Progress page (Plus)");
++card("Weight change",wch===null?"Not enough data":fD(wch),homePanel?"Log weight in Progress":"Log weight on the Progress page (Plus)");
 const Wd=600,Ht=190,P=26,mx=Math.max(tg,...rows.map(r=>r[1]?r[1].k:0),100)*1.12,bw=(Wd-2*P)/R,ty=Ht-26-tg/mx*(Ht-44);
 $("pc1").innerHTML=rows.map((r,i)=>{if(!r[1]||!r[1].k)return"";const h=r[1].k/mx*(Ht-44);const high=tg>0&&r[1].k>tg*1.1;return`<rect x="${P+i*bw+bw*.15}" y="${Ht-26-h}" width="${bw*.7}" height="${h}" rx="3" style="fill:${high?"var(--p)":"var(--brand)"};stroke:${high?"var(--ink)":"none"}" stroke-dasharray="3 3"><title>${fd(r[0])}: ${r[1].k} kcal</title></rect>`}).join("")
 +(tg?`<line x1="${P}" x2="${Wd-P}" y1="${ty}" y2="${ty}" stroke-width="2" stroke-dasharray="6 5" style="stroke:var(--c)"/><text x="${Wd-P}" y="${ty-5}" text-anchor="end" font-size="11" style="fill:var(--mut)">Target ${tg}</text>`:"")
@@ -387,7 +389,7 @@ if(wd.length>1){const ws=wd.map(x=>x.w),mn=Math.min(...ws)-1,mw=Math.max(...ws)+
 $("pc2").innerHTML=`<path d="M${pt.map(p=>p.join(",")).join(" L")}" fill="none" stroke-width="3" stroke-linejoin="round" style="stroke:var(--brand)"/>`+pt.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" style="fill:var(--brand)"/>`).join("")+`<text x="4" y="14" font-size="11" style="fill:var(--mut)">${mw.toFixed(0)} kg / ${lbs(mw)} lb</text><text x="4" y="${Ht-8}" font-size="11" style="fill:var(--mut)">${mn.toFixed(0)} kg / ${lbs(mn)} lb</text>`}
 else $("pc2").innerHTML=`<text x="300" y="95" text-anchor="middle" font-size="13" style="fill:var(--mut)">Log your weight on 2 or more days (Plus) to see this chart</text>`;
 const fl=S.sex==="m"?1500:1200;let t;
-if(!n)t="No food logged in this period yet. Log your meals on the Food page and your charts will fill in here.";
+if(!n)t="No food logged in this period yet. Log your meals and your charts will fill in here.";
 else if(avg<fl)t="Your logged average is below the usual safe minimum of "+fl+" kcal. If you simply did not log everything, that is fine. If you really ate this little, please eat more or speak to a doctor.";
 else if(avg>tg*1.1)t="You averaged about "+(avg-tg)+" kcal above your target. Small changes, such as a smaller portion of rice or a lighter dinner, add up over time.";
 else if(avg<tg*.9)t="You averaged a little under your target, which is fine if you feel well. Make sure you are getting enough protein.";
@@ -395,7 +397,10 @@ else t="Nicely done. Your average is close to your target. Consistency is what w
 $("pins").textContent=t}
 $("range").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const r=+b.dataset.r;if(r>7&&!plusExp()){toast("Longer history is a Plus feature.");return}R=r;[...$("range").children].forEach(x=>x.classList.toggle("on",x===b));perf()});
 function an(){const u=window.__lpUser;$("authnote").innerHTML=u?"Signed in as <b>"+esc(u.displayName||u.email||"you")+"</b>. Your history is saved to your account and syncs across your devices.":"Use <b>Sign up</b> or <b>Sign in</b> at the top of the page to save your history to your account and see it on every device. Until then, your data stays on this device only."}
-window.addEventListener("lp-auth",an);an();perf();
+window.addEventListener("lp-auth",an);
+window.addEventListener("lp-render",perf);
+window.addEventListener("lp-show-history",perf);
+an();perf();
 })();
 
 const LPdays=n=>{const a=[];for(let i=n-1;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);a.push(d.toLocaleDateString("en-CA"))}return a};
@@ -427,11 +432,48 @@ const hero=document.getElementById("hero1");
 if(!hero)return;
 const welcome=hero.innerHTML;
 const tools=document.querySelectorAll(".home-tools");
+const plusHome=document.getElementById("home-plus");
+const tabs=plusHome?[...plusHome.querySelectorAll('[role="tab"]')]:[];
+let dashboardUid=null;
+function selectTab(next){
+  tabs.forEach(tab=>{
+    const selected=tab===next;
+    tab.setAttribute("aria-selected",String(selected));
+    tab.tabIndex=selected?0:-1;
+    tab.classList.toggle("on",selected);
+    document.getElementById(tab.getAttribute("aria-controls")).hidden=!selected;
+  });
+  if(next.id==="plus-tab-history")window.dispatchEvent(new Event("lp-show-history"));
+}
+tabs.forEach((tab,i)=>{
+  tab.onclick=()=>selectTab(tab);
+  tab.onkeydown=event=>{
+    const next={ArrowLeft:(i+tabs.length-1)%tabs.length,ArrowRight:(i+1)%tabs.length,Home:0,End:tabs.length-1}[event.key];
+    if(next===undefined)return;
+    event.preventDefault();
+    selectTab(tabs[next]);
+    tabs[next].focus();
+  };
+});
 function draw(){
   const user=window.__lpUser;
   hero.classList.toggle("signed-in-dashboard",!!user);
   $("bandsec").hidden=!!user;
   for(const section of tools)section.hidden=!!user;
+  const plan=window.LPplan;
+  const paid=!!plusHome&&!!user&&plan?.uid===user.uid&&plan.exp>Date.now();
+  if(plusHome)plusHome.hidden=!paid;
+  if(!paid){
+    dashboardUid=null;
+  }else if(dashboardUid!==user.uid){
+    dashboardUid=user.uid;
+    selectTab(tabs[0]);
+    renderPlan();
+    renderWk();
+    hero.innerHTML='<h1>Your Plus dashboard</h1>';
+  }
+  hero.classList.toggle("plus-dashboard",paid);
+  if(paid)return;
   if(!user){hero.innerHTML=welcome;return}
 
   const stats=LPstats(7);
