@@ -5,6 +5,17 @@
   const note = document.getElementById("paynote");
   const status = document.getElementById("pmsg");
   const availability = document.getElementById("plus-checkout-availability");
+  const confirmation = document.getElementById("plus-confirmation");
+  const emailForm = document.getElementById("plus-email-form");
+  const accountEmail = document.getElementById("plus-account-email");
+  const emailInput = document.getElementById("plus-confirm-email");
+  const billing = document.getElementById("plus-billing-summary");
+  const plans = {
+    monthly: { firstPeriod: "1 month", renewal: "₹9 every month" },
+    quarterly: { firstPeriod: "3 months", renewal: "₹25 every 3 months" },
+    yearly: { firstPeriod: "1 year", renewal: "₹79 every year" },
+  };
+  let selection = null;
   let busy = false;
   let checkoutLibrary;
 
@@ -67,9 +78,24 @@
       : "No active Plus payment yet. If you completed checkout, wait and check again before retrying.";
   }
 
-  async function subscribe(plan) {
-    if (busy || window.LPplan?.checkoutEnabled !== true) return;
+  function confirmPlan(plan) {
     const account = window.__lpUser;
+    if (!account?.emailVerified || !account.email) {
+      status.textContent = "Sign in with a verified email to subscribe.";
+      return;
+    }
+    if (!plans[plan] || busy || confirmation.open) return;
+    selection = { account, plan };
+    accountEmail.textContent = account.email;
+    const { firstPeriod, renewal } = plans[plan];
+    billing.textContent = `Your first paid period is ${firstPeriod} from activation. It renews automatically at ${renewal} unless canceled or the billing term ends.`;
+    emailInput.value = "";
+    emailInput.setCustomValidity("");
+    confirmation.showModal();
+  }
+
+  async function subscribe({ account, plan }, email) {
+    if (busy || window.__lpUser !== account || window.LPplan?.checkoutEnabled !== true) return;
     if (!account || window.LPplan?.uid !== account.uid) {
       window.dispatchEvent(new CustomEvent("lp-open", { detail: "in" }));
       return;
@@ -81,13 +107,15 @@
     try {
       const Razorpay = await loadCheckout();
       if (window.__lpUser !== account) return;
-      const checkout = await window.LPpayments.subscribe(account, plan);
+      const checkout = await window.LPpayments.subscribe(account, plan, email);
       if (window.__lpUser !== account) return;
       const widget = new Razorpay({
         key: checkout.keyId,
         subscription_id: checkout.subscriptionId,
         name: "Lean Plate",
         description: "Lean Plate Plus",
+        prefill: { email: checkout.email || account.email },
+        readonly: { email: true },
         handler: async () => {
           if (window.__lpUser === account) status.textContent = "Checking for payment confirmation…";
           await checkStatus(account);
@@ -111,7 +139,26 @@
     }
   }
 
-  for (const button of buttons) button.addEventListener("click", () => subscribe(button.dataset.plan));
+  for (const button of buttons) button.addEventListener("click", () => confirmPlan(button.dataset.plan));
+  emailInput.addEventListener("input", () => emailInput.setCustomValidity(""));
+  document.getElementById("plus-confirm-cancel").addEventListener("click", () => confirmation.close());
+  confirmation.addEventListener("close", () => { selection = null; });
+  emailForm.addEventListener("submit", event => {
+    event.preventDefault();
+    const current = selection;
+    if (!current || current.account !== window.__lpUser) {
+      confirmation.close();
+      return;
+    }
+    const email = emailInput.value.trim().toLowerCase();
+    if (email !== current.account.email.trim().toLowerCase()) {
+      emailInput.setCustomValidity("Enter the email shown above to continue.");
+      emailInput.reportValidity();
+      return;
+    }
+    confirmation.close();
+    subscribe(current, email);
+  });
   refresh.addEventListener("click", () => checkStatus(window.__lpUser));
   cancel.addEventListener("click", async () => {
     const account = window.__lpUser;
@@ -132,6 +179,7 @@
     }
   });
   window.addEventListener("lp-auth", () => {
+    if (confirmation.open && selection?.account !== window.__lpUser) confirmation.close();
     status.textContent = "";
     render();
   });
