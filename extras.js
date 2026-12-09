@@ -51,7 +51,7 @@ show(0);result(!!S.done)}
 })();
 /* ---------- daily check-in ---------- */
 (function(){
-const dlg=document.createElement("dialog");dlg.id="cid";document.body.appendChild(dlg);
+const dlg=document.createElement("dialog");dlg.id="cid";dlg.setAttribute("aria-labelledby","ci-title");document.body.appendChild(dlg);
 const NUM={one:1,two:2,three:3,four:4,five:5,half:.5,a:1,an:1};
 const SYN={dahi:"curd",yogurt:"curd",yoghurt:"curd",chai:"tea",sabzi:"mixed veg curry",sabji:"mixed veg curry",chawal:"white rice",rice:"white rice",daal:"dal",paratha:"plain paratha",egg:"boiled egg",chicken:"chicken curry",milk:"milk, toned",coffee:"coffee with milk and sugar",tea:"tea with milk and sugar"};
 const WO=[["none","No workout today"],["Brisk walk","Walk"],["Running","Run"],["Cycling","Cycle"],["Yoga","Yoga"],["Strength training","Strength"],["Badminton","Sports"],["Dancing","Dance"],["Other","Something else"]];
@@ -64,41 +64,165 @@ ALL.forEach(f=>{const fn=f.n.toLowerCase();let sc=0;if(fn===q)sc=10;else if(fn.i
 function parse(t){const ok=[],miss=[];t.split(/,|\band\b|\n|;|\+/i).map(s=>s.trim()).filter(Boolean).forEach(s=>{let q=1,name=s;const m=s.match(/^(\d+(?:\.\d+)?|one|two|three|four|five|half|a|an)\s+(?:x\s*)?(.*)$/i);if(m){q=isNaN(m[1])?NUM[m[1].toLowerCase()]:+m[1];name=m[2]}
 name=name.toLowerCase().replace(/\b(of|bowls?|cups?|pieces?|glass(es)?|plates?|slices?)\b/g,"").split(/\s+/).map(w=>w.length>3?w.replace(/s$/,""):w).join(" ").trim();
 const f=name&&find(name);if(f)ok.push({f:f,q:q});else miss.push(s)});return{ok:ok,miss:miss}}
-function addFoods(list){list.forEach(x=>{const f=x.f,n=f.n+" ("+fS(f.s)+")",ex=D.log.find(y=>y.n===n);if(ex)ex.q+=x.q;else D.log.push({n:n,k:f.k,p:f.p,c:f.c,f:f.f,q:x.q});bumpFav(n,f.k,f.p,f.c,f.f)});renderDay()}
+function addFoods(list){list.forEach(x=>{const f=x.f,n=f.n+" ("+fS(f.s)+")",ex=D.log.find(y=>y.n===n);if(ex)ex.q+=x.q;else D.log.push({n:n,k:f.k,p:f.p,c:f.c,f:f.f,q:x.q});bumpFav(n,f.k,f.p,f.c,f.f)})}
 function addWorkout(){if(!st.wo||st.wo==="none")return;const a=ACT.find(x=>x[0]===st.wo)||["Something else",4];
 if(!plusExp()&&(D.wk||[]).length>=2){st.woMsg="The free plan logs 2 workouts a day, so this one was not added to your log.";return}
-const k=Math.round(a[1]*S.wt*st.mins/60);(D.wk=D.wk||[]).push({a:a[0],m:st.mins,k:k});D.burn=(D.burn||0)+k;renderDay()}
+const k=Math.round(a[1]*S.wt*st.mins/60);(D.wk=D.wk||[]).push({a:a[0],m:st.mins,k:k});D.burn=(D.burn||0)+k}
 function commit(){const ci=ld("lp2_ci")||{};ci[LPtoday()]={mood:st.mood,sx:st.sx,note:st.note,eat:st.added,wo:(st.wo&&st.wo!=="none")?{a:st.wo,m:st.mins}:null,t:Date.now()};sv("lp2_ci",ci);localStorage.setItem("lp2_u",String(Date.now()));window.dispatchEvent(new Event("lp-saved"))}
 const q=s=>dlg.querySelector(s);
-function chipsHtml(list,sel,multi){return'<div class="chips">'+list.map(x=>`<button data-v="${x[0]}" class="${(multi?sel.includes(x[0]):sel===x[0])?"on":""}">${x[1]}</button>`).join("")+"</div>"}
-function draw(){const s=st.s;let h="";
-if(s===0)h=`<h2>Welcome back, ${nm()}!</h2><p>Let’s do a quick check-in so your plan fits how you are doing today. It takes about a minute.</p><p><button class="add" id="c1">Start</button><button class="add ghosta" id="cx">Not now</button></p>`;
-if(s===1)h=`<h2>What have you eaten today?</h2><p class="small" style="color:var(--mut)">Type it in your own words, for example “2 rotis, dal and a banana”.</p><textarea id="cie" rows="3" placeholder="What did you eat?">${esc(st.txt)}</textarea><p><button class="add" id="c1">Continue</button><button class="add ghosta" id="c0">I have not eaten yet</button></p>`;
-if(s===2){const tk=st.m.ok.reduce((a,x)=>a+x.f.k*x.q,0);h=`<h2>Is this right?</h2>`+(st.m.ok.length?`<div>${st.m.ok.map(x=>`<div class="fr" style="grid-template-columns:1fr auto"><span>${esc(x.f.n)} × ${x.q}</span><b>${Math.round(x.f.k*x.q)} kcal</b></div>`).join("")}</div><p class="small">About ${Math.round(tk)} kcal in total.</p>`:`<p>I could not match anything. You can add foods on the Food page.</p>`)+(st.m.miss.length?`<p class="small" style="color:var(--mut)">Not found: ${st.m.miss.map(esc).join(", ")}. Add these on the Food page.</p>`:"")+`<p><button class="add" id="c1">${st.m.ok.length?"Add to my log":"Continue"}</button><button class="add ghosta" id="cb">Back</button></p>`}
-if(s===3)h=`<h2>Did you work out today?</h2>`+chipsHtml(WO,st.wo||"",false)+(st.wo&&st.wo!=="none"?`<div class="sl" style="margin-top:22px"><div class="t"><label for="cim">For how long?</label><span><b id="cmo">${st.mins}</b> minutes</span></div><input type="range" id="cim" min="10" max="120" step="5" value="${st.mins}"></div>`:"")+`<p style="margin-top:22px"><button class="add" id="c1" ${st.wo?"":"disabled"}>Continue</button></p>`;
-if(s===4)h=`<h2>How are you feeling?</h2><div class="mood">${MOOD.map(m=>`<button data-m="${m[0]}"><span>${m[1]}</span>${m[2]}</button>`).join("")}</div>`;
-if(s===5)h=`<h2>I am sorry to hear that. What is going on?</h2><p class="small" style="color:var(--mut)">Pick anything that applies.</p>`+chipsHtml(SYM,st.sx,true)+`<textarea id="cin" rows="2" placeholder="Anything else you want to add (optional)">${esc(st.note)}</textarea><p><button class="add" id="c1">Continue</button></p>`;
-if(s===6){const bad=st.mood<=2,red=LPRED.test(st.note);
-h=`<h2>${st.mood>=4?"Great to hear!":st.mood===3?"Thanks for sharing.":"Thank you for telling me."}</h2>`
+function chipsHtml(list,sel,multi){return'<div class="chips">'+list.map(x=>`<button data-v="${x[0]}" aria-pressed="${multi?sel.includes(x[0]):sel===x[0]}" class="${(multi?sel.includes(x[0]):sel===x[0])?"on":""}">${x[1]}</button>`).join("")+"</div>"}
+
+function draw(focus){
+  const s=st.s;
+  let h="", action="", secondary="";
+  if(s===0){
+    h=`<h3>How was your day, ${nm()}?</h3><p>Log food, activity and how you feel.</p>`;
+    action='<button class="add" id="c1">Start check-in</button>';
+  }
+  if(s===1){
+    h=`<h3>What have you eaten today?</h3><p>For example, “2 rotis, dal and a banana”.</p><textarea id="cie" rows="3" aria-label="What did you eat?" placeholder="What did you eat?">${esc(st.txt)}</textarea>`;
+    action='<button class="add" id="c1">Continue</button>';
+    secondary='<button class="ci-optional" id="c0">I haven’t eaten yet</button>';
+  }
+  if(s===2){
+    const total=st.m.ok.reduce((sum,item)=>sum+item.f.k*item.q,0);
+    h='<h3>Review your food</h3>';
+    h+=st.m.ok.length
+      ?`<div>${st.m.ok.map(x=>`<div class="ci-food"><span>${esc(x.f.n)} × ${x.q}</span><b>${Math.round(x.f.k*x.q)} kcal</b></div>`).join("")}</div><p>About ${Math.round(total)} kcal in total.</p>`
+      :'<p>No foods matched. You can go back and edit your entry.</p>';
+    if(st.m.miss.length)h+=`<p>Unmatched: ${st.m.miss.map(esc).join(", ")}.</p>`;
+    action=`<button class="add" id="c1">${st.m.ok.length?"Confirm food":"Continue"}</button>`;
+  }
+  if(s===3){
+    h=`<h3>Did you work out today?</h3><label class="ci-field">Activity
+      <select id="cia"><option value="">Choose an activity</option>${WO.map(([key,label])=>`<option value="${key}" ${st.wo===key?"selected":""}>${label}</option>`).join("")}</select></label>
+      <label class="ci-field" id="ci-duration" ${st.wo&&st.wo!=="none"?"":"hidden"}>Minutes
+      <input type="number" id="cim" inputmode="numeric" min="1" max="120" step="1" value="${st.mins}" required></label>`;
+    action=`<button class="add" id="c1" ${st.wo?"":"disabled"}>Continue</button>`;
+  }
+  if(s===4){
+    h=`<h3>How are you feeling?</h3><div class="ci-mood">${MOOD.map(([key,,label])=>`<button type="button" data-m="${key}" aria-pressed="${st.mood===key}">${label}</button>`).join("")}</div>`;
+    action=`<button class="add" id="c1" ${st.mood?"":"disabled"}>${st.mood&&st.mood<=2?"Continue":"Save check-in"}</button>`;
+  }
+  if(s===5){
+    h=`<h3>What’s bothering you?</h3><p>Choose any that apply.</p>`+chipsHtml(SYM,st.sx,true)+`<textarea id="cin" rows="3" aria-label="Anything else (optional)" placeholder="Anything else? (optional)">${esc(st.note)}</textarea>`;
+    action='<button class="add" id="c1">Save check-in</button>';
+  }
+  if(s===6){const bad=st.mood<=2,red=LPRED.test(st.note);
+h=`<h3>${st.mood>=4?"Great to hear!":st.mood===3?"Thanks for sharing.":"Thank you for telling me."}</h3>`
 +(st.mood>=4?`<p>Keep it up. Small steady habits are what work.</p>`:st.mood===3?`<p>A short walk and some water can help you feel better.</p>`:"")
 +(red?`<div class="warn"><b>This could be serious.</b> Please call 112 or go to the nearest hospital now. For mental health support call Tele-MANAS on 14416 (free, 24/7).</div>`:"")
 +(bad?(st.sx.length?st.sx:["other"]).map(k=>`<p><b>${(SYM.find(x=>x[0]===k)||["","Something else"])[1]}:</b> ${LPTIPS[k]}</p>`).join("")+`<p class="small" style="color:var(--mut)">This is general information, not medical advice. If it gets worse or keeps coming back, please see a doctor.</p>`:"")
 +(st.woMsg?`<p class="small">${esc(st.woMsg)}</p>`:"")
-+`<p style="margin-top:20px"><a class="add" href="food.html">See my day</a><button class="add ghosta" id="cask">Ask the health helper</button><button class="add ghosta" id="cx">Close</button></p>`}
-dlg.innerHTML='<div class="dots" id="cdots">'+[0,1,2,3,4,5,6].map(i=>`<i class="${i<=s?"on":""}"></i>`).join("")+"</div>"+h;
-bind(s)}
-function go(n){st.s=n;draw()}
-function bind(s){const on=(sel,fn)=>{const e=q(sel);if(e)e.onclick=fn};
-on("#cx",()=>{sessionStorage.setItem("lp_ci_skip","1");dlg.close()});on("#cb",()=>go(1));
-on("#c1",()=>{if(s===0)go(1);else if(s===1){st.txt=q("#cie").value;st.m=parse(st.txt);go(st.txt.trim()?2:3)}
-else if(s===2){if(st.m.ok.length){addFoods(st.m.ok);st.added=st.m.ok.map(x=>x.f.n)}go(3)}
-else if(s===3){addWorkout();go(4)}else if(s===5){st.note=q("#cin").value;commit();go(6)}});
-on("#c0",()=>{st.txt="";st.added=[];go(3)});
-if(s===3){dlg.querySelectorAll(".chips button").forEach(b=>b.onclick=()=>{st.wo=b.dataset.v;draw()});const r=q("#cim");if(r)r.oninput=()=>{st.mins=+r.value;q("#cmo").textContent=r.value}}
-if(s===4)dlg.querySelectorAll(".mood button").forEach(b=>b.onclick=()=>{st.mood=+b.dataset.m;if(st.mood<=2)go(5);else{commit();go(6)}});
-if(s===5)dlg.querySelectorAll(".chips button").forEach(b=>b.onclick=()=>{const v=b.dataset.v;st.sx=st.sx.includes(v)?st.sx.filter(x=>x!==v):st.sx.concat(v);st.note=q("#cin").value;draw()});
-on("#cask",()=>{dlg.close();if(window.LPchatOpen)window.LPchatOpen("I did a check-in. Any tips for me today?")})}
-function openCI(){st={s:0,txt:"",m:{ok:[],miss:[]},wo:null,mins:30,mood:0,sx:[],note:"",added:[],woMsg:""};draw();if(!dlg.open)dlg.showModal()}
+;
+}
+  if(s===6){
+    action='<button class="add" id="cx">Done</button>';
+    secondary=(document.body.dataset.p==="index"?"":'<a class="ci-optional" href="food.html">See my day</a>')
+      +'<button class="ci-optional" id="cask">Ask the health helper</button>';
+  }
+  const back=st.trail.length&&s<6?'<button class="ci-back" id="cb">Back</button>':'';
+  dlg.innerHTML=`<header class="ci-header"><h2 id="ci-title">Daily check-in</h2>
+    <button type="button" class="icon" id="ci-close" aria-label="Close check-in">×</button></header>
+    <div class="ci-content">${h}</div>
+    <footer class="ci-footer">${secondary}<div class="ci-actions">${back}${action}</div></footer>`;
+  bind(s);
+  if(focus){
+    const title=q(".ci-content h3");
+    title.tabIndex=-1;
+    title.focus();
+  }
+}
+
+function saveDraft(){
+  if(st.s===1)st.txt=q("#cie").value;
+  if(st.s===5)st.note=q("#cin").value;
+}
+function go(n){st.trail.push(st.s);st.s=n;draw(true)}
+function back(){
+  saveDraft();
+  st.s=st.trail.pop();
+  draw(true);
+}
+function finish(){
+  if(st.s===6)return;
+  if(st.foodConfirmed){
+    addFoods(st.m.ok);
+    st.added=st.m.ok.map(x=>x.f.n);
+  }
+  addWorkout();
+  renderDay();
+  commit();
+  go(6);
+}
+function closeCI(){
+  sessionStorage.setItem("lp_ci_skip","1");
+  dlg.close();
+}
+function bind(s){
+  const on=(sel,fn)=>{const element=q(sel);if(element)element.onclick=fn};
+  on("#ci-close",closeCI);
+  on("#cx",closeCI);
+  on("#cb",back);
+  on("#c1",()=>{
+    if(s===0)go(1);
+    if(s===1){
+      saveDraft();
+      st.foodConfirmed=false;
+      st.m=parse(st.txt);
+      go(st.txt.trim()?2:3);
+    }
+    if(s===2){st.foodConfirmed=true;go(3)}
+    if(s===3){
+      const duration=q("#cim");
+      if(st.wo!=="none"){
+        if(!duration.reportValidity())return;
+        st.mins=duration.valueAsNumber;
+      }
+      go(4);
+    }
+    if(s===4){
+      if(st.mood<=2)go(5);
+      else {st.note="";st.sx=[];finish()}
+    }
+    if(s===5){saveDraft();finish()}
+  });
+  on("#c0",()=>{saveDraft();st.foodConfirmed=false;go(3)});
+  if(s===3){
+    q("#cia").onchange=event=>{
+      st.wo=event.target.value;
+      q("#ci-duration").hidden=!st.wo||st.wo==="none";
+      q("#c1").disabled=!st.wo;
+    };
+    q("#cim").oninput=event=>{st.mins=event.target.value===""?"":event.target.valueAsNumber};
+  }
+  if(s===4){
+    dlg.querySelectorAll(".ci-mood button").forEach(button=>button.onclick=()=>{
+      st.mood=Number(button.dataset.m);
+      dlg.querySelectorAll(".ci-mood button").forEach(choice=>choice.setAttribute("aria-pressed",String(choice===button)));
+      q("#c1").disabled=false;
+      q("#c1").textContent=st.mood<=2?"Continue":"Save check-in";
+    });
+  }
+  if(s===5){
+    dlg.querySelectorAll(".chips button").forEach(button=>button.onclick=()=>{
+      const value=button.dataset.v;
+      const selected=st.sx.includes(value);
+      st.sx=selected?st.sx.filter(item=>item!==value):st.sx.concat(value);
+      button.classList.toggle("on",!selected);
+      button.setAttribute("aria-pressed",String(!selected));
+    });
+  }
+  on("#cask",()=>{dlg.close();window.LPchatOpen?.("I did a check-in. Any tips for me today?")});
+}
+function openCI(){
+  if(dlg.open)return;
+  st={s:0,trail:[],txt:"",m:{ok:[],miss:[]},foodConfirmed:false,wo:null,mins:30,mood:0,sx:[],note:"",added:[],woMsg:""};
+  draw();
+  dlg.showModal();
+  q("#c1").focus();
+}
+dlg.addEventListener("cancel",()=>sessionStorage.setItem("lp_ci_skip","1"));
 window.LPcheckin=openCI;document.addEventListener("click",e=>{if(e.target.closest("[data-ci]"))openCI()});
 const slug=document.body.dataset.p||"";
 const maybe=()=>{if(dlg.open||!LPin()||NOBAR.includes(slug)||sessionStorage.getItem("lp_ci_skip"))return;if((ld("lp2_ci")||{})[LPtoday()])return;if(!Object.keys(ld("lp2_h")||{}).length)return;openCI()};
