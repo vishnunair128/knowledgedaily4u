@@ -18,18 +18,16 @@
 <tr class="pro"><td><b>Weight tracker:</b> log your weight and see your progress on a chart, with your plan updating each time</td><td>—</td><td>✓</td></tr>
 <tr><td><b>Exercise calorie burner:</b> 12 activities with calories burned added to your daily balance, plus a 20-minute home routine</td><td>2 workouts a day</td><td>Unlimited</td></tr>
 </tbody></table></div>
-<p class="card" role="status">New Plus purchases are temporarily unavailable.</p>
+<p class="card" role="status" id="plus-checkout-availability">Sign in to check whether you can subscribe.</p>
 <div class="pg">
-<div class="card"><h3>1 month</h3><div class="big">₹9</div><p class="small" style="color:var(--mut);margin:0">A simple way to try Plus</p></div>
-<div class="card"><h3>3 months</h3><div class="big">₹25</div><p class="small" style="color:var(--mut);margin:0">Save ₹2 compared with paying monthly</p></div>
-<div class="card" style="border:2px solid var(--brand)"><h3>1 year: best value</h3><div class="big">₹79</div><p class="small" style="color:var(--mut);margin:0">Just ₹6.58 a month. Save ₹29.</p></div></div>
-<div class="card" id="paycard" style="margin-top:28px"><h3>Your plan</h3><p id="pst" style="margin:0 0 14px"></p>
-<p class="small" id="paynote">Already paid? Sign in with the Google account that matches your Razorpay checkout email to check your Plus access.</p>
-<div id="payauto" hidden>
-<p class="small">Lean Plate checks verified payments automatically. If your payment was recent, check again in a moment.</p>
-<button class="add ghosta" id="prefresh" type="button" style="margin-left:0">Check Plus status</button>
-<p class="small" id="pmsg" role="status" style="margin:10px 0 0"></p>
+<div class="card"><h3>Monthly</h3><div class="big">₹9</div><p class="small">Billed monthly</p><button class="add" type="button" data-plan="monthly" disabled>Subscribe monthly</button></div>
+<div class="card"><h3>Quarterly</h3><div class="big">₹25</div><p class="small">Billed every three months</p><button class="add" type="button" data-plan="quarterly" disabled>Subscribe quarterly</button></div>
+<div class="card"><h3>Yearly</h3><div class="big">₹79</div><p class="small">Billed yearly</p><button class="add" type="button" data-plan="yearly" disabled>Subscribe yearly</button></div>
 </div>
-<p class="small"><a href="contact-us.html">Contact Lean Plate support</a> if you paid and Plus hasn’t appeared.</p>
-<p class="small" style="color:var(--mut);margin:16px 0 0">Prices include applicable taxes. Plans are one-time payments and do not renew. See our <a href="cancellation-and-refund.html">Cancellation and Refund Policy</a>.</p></div></section></main>
-<footer><p class="fl"><a href="privacy-policy.html">Privacy Policy</a><a href="terms-and-conditions.html">Terms and Conditions</a><a href="cancellation-and-refund.html">Cancellation and Refund</a><a href="shipping-and-exchange.html">Shipping and Exchange</a><a href="contact-us.html">Contact Us</a><a href="suggestions.html">Suggestions</a><a href="https://www.instagram.com/leanplateapp/" target="_blank" rel="noopener noreferrer">Instagram @leanplateapp</a></p><p class="small">General information and estimates, not medical advice. Please talk to a doctor or registered dietitian before changing how you eat, especially if you are pregnant, under 18 or have a health condition.</p><p class="small">© Knowledge Daily · knowledgedaily4u.online</p></footer></div><div id="toast" role="status"></div><script src="app.js?v=plus-status"></script><script src="extras.js?v=plus-status"></script><script type="module" src="firebase-sync.js?v=plus-status"></script></body></html>
+<div class="card" id="paycard" style="margin-top:28px"><h3>Your plan</h3><p id="pst" aria-live="polite"></p>
+<p class="small" id="paynote" hidden></p>
+<button class="add ghosta" id="prefresh" type="button" hidden>Check Plus status</button>
+<button class="add ghosta" id="pcancel" type="button" hidden>Turn off auto-renewal</button>
+<p class="small" id="pmsg" role="status"></p>
+<p class="small">Prices include applicable taxes. Review the renewal amount and schedule at Razorpay checkout. See the <a href="cancellation-and-refund.html">Cancellation and Refund Policy</a>.</p></div></section></main>
+<footer><p class="fl"><a href="privacy-policy.html">Privacy Policy</a><a href="terms-and-conditions.html">Terms and Conditions</a><a href="cancellation-and-refund.html">Cancellation and Refund</a><a href="shipping-and-exchange.html">Shipping and Exchange</a><a href="contact-us.html">Contact Us</a><a href="suggestions.html">Suggestions</a><a href="https://www.instagram.com/leanplateapp/" target="_blank" rel="noopener noreferrer">Instagram @leanplateapp</a></p><p class="small">General information and estimates, not medical advice. Please talk to a doctor or registered dietitian before changing how you eat, especially if you are pregnant, under 18 or have a health condition.</p><p class="small">© Knowledge Daily · knowledgedaily4u.online</p></footer></div><div id="toast" role="status"></div><script src="app.js?v=plus-status"></script><script src="extras.js?v=plus-status"></script><script src="plus-checkout.js?v=renewing-plus"></script><script type="module" src="firebase-sync.js?v=renewing-plus"></script></body></html>
