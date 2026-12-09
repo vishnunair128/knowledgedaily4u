@@ -799,7 +799,6 @@ main:has(.plus-dashboard) .home-rewards { display: none; }
 #home-plus .muscle-log label { display: grid; gap: 4px; font-size: .85rem; }
 #home-plus .muscle-log input { width: 7rem; }
 #home-plus .muscle-log .small { flex-basis: 100%; margin: 0; color: var(--mut); }
-.home-plan-status { margin: 0; color: var(--mut); }
 
 .home-plus-navigation { margin-bottom: 14px; padding-block: 3px; }
 .home-plus-navigation .home-plus-tabs { margin-bottom: 0; }
@@ -837,3 +836,18 @@ main:has(.plus-dashboard) .home-rewards { display: none; }
   #home-plus summary { display: list-item; min-height: 25px; }
   #home-plus .muscle-log :is(input,button) { min-height: 44px; }
 }
+
+#home-loading {
+  width: min(calc(100% - 28px), 760px);
+  margin: 0 auto;
+  min-height: 260px;
+  padding: 24px 0;
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+#home-loading > div { height: 52px; border-radius: 12px; background: var(--surf); }
+#home-loading > div:first-child { width: min(58%, 240px); height: 27px; }
+#home-loading > div:last-child { height: 124px; }
+main:has(#home-loading:not([hidden])) .home-notes,
+main:has(#home-loading:not([hidden])) .home-rewards { display: none; }

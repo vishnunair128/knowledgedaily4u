@@ -6,7 +6,29 @@ const app=initializeApp(CFG),auth=getAuth(app),db=getFirestore(app);
 const LS=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const PAY_URL="https://leanplate-membership.vishnunair128-99e.workers.dev";
 const LEGACY_PAY_URL="https://leanplate-pay.vishnunair128-99e.workers.dev";
+const homePlanKey = "lp2_home_plan";
+const paidHomeCacheMs = 24 * 60 * 60 * 1000;
+const freeHomeCacheMs = 5 * 60 * 1000;
 let planRequest = 0;
+
+function saveHomePlan(plan) {
+  if (plan.unavailable && plan.exp <= Date.now()) return;
+  try {
+    localStorage.setItem(homePlanKey, JSON.stringify({
+      uid:plan.uid, exp:plan.exp, checkedAt:Date.now(),
+    }));
+  } catch {}
+}
+
+function cachedHomePlan(account) {
+  const cached = LS(homePlanKey);
+  if (!account || cached?.uid !== account.uid || !Number.isSafeInteger(cached.exp)) return null;
+  const now = Date.now();
+  const age = now - cached.checkedAt;
+  if (!Number.isFinite(age) || age < 0) return null;
+  if (cached.exp === 0) return age < freeHomeCacheMs ? cached : null;
+  return cached.exp > now && age < paidHomeCacheMs ? cached : null;
+}
 let user=null,timer=null,mode=null;
 function mk(t,c){const b=document.createElement("button");b.className=c;b.style.cssText="padding:7px 14px;font-size:.9rem;margin:0";b.textContent=t;return b}
 const box=document.createElement("span");box.className="auth-actions";
@@ -57,6 +79,8 @@ async function refreshPlan() {
     unavailable:result.unavailable === true,
   });
   window.LPplan = plan;
+  saveHomePlan(plan);
+  window.LPcachedHomePlan = cachedHomePlan(account);
   if (plan.exp > Date.now()) {
     localStorage.setItem("lp2_plus", JSON.stringify({exp:plan.exp, src:"paid"}));
   } else if (!plan.unavailable) {
@@ -78,6 +102,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&user)refr
 function announce(){
   if (window.__lpUser?.uid !== user?.uid) window.LPplan = null;
   window.__lpUser=user;
+  window.LPcachedHomePlan = cachedHomePlan(user);
   window.dispatchEvent(new CustomEvent("lp-auth",{detail:user}));
 }
 function openDlg(m){const up=m==="up";
@@ -212,7 +237,7 @@ onAuthStateChanged(auth, account => {
   }
 });
 bIn.onclick=()=>openDlg("in");bUp.onclick=()=>openDlg("up");
-bOut.onclick=async()=>{if(await push()){["lp2_s","lp2_d","lp2_w","lp2_h","lp2_plus","lp2_u","lp2_sig","lp_prof","lp2_fav","lp2_ci"].forEach(k=>localStorage.removeItem(k));await signOut(auth);msg("Signed out. Data removed from this device.");setTimeout(()=>location.reload(),800)}else msg("Could not save before signing out, so you are still signed in.")};
+bOut.onclick=async()=>{if(await push()){["lp2_s","lp2_d","lp2_w","lp2_h","lp2_plus","lp2_u","lp2_sig","lp_prof","lp2_home_plan","lp2_fav","lp2_ci"].forEach(k=>localStorage.removeItem(k));await signOut(auth);msg("Signed out. Data removed from this device.");setTimeout(()=>location.reload(),800)}else msg("Could not save before signing out, so you are still signed in.")};
 window.addEventListener("lp-saved",()=>{clearTimeout(timer);timer=setTimeout(push,2500)});
 window.addEventListener("lp-signout",()=>bOut.onclick());window.addEventListener("lp-open",e=>openDlg(e.detail));
 ui();

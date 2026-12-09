@@ -147,7 +147,7 @@ if (explorer) {
       if (!layout) throw new Error("Exercise list missing");
       content.append(layout);
       initMuscles(layout, (name, minutes) => {
-        const plan = window.LPplan;
+        const plan = homePlan();
         const uid = window.__lpUser?.uid;
         if (!uid || plan?.uid !== uid || plan.exp <= Date.now()) return false;
         return logWorkout(name, minutes, ACT.find(([activity]) => activity === "Strength training")[1]);

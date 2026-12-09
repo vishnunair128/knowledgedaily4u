@@ -376,7 +376,20 @@ toast("Logged "+fK(v)+(updatesPlan ? ". Your plan is updated." : ". Outside the 
 $("wun").addEventListener("click",()=>{W.pop();sv("lp2_w",W);renderWeight()});
 
 renderWeight();
-const plusExp=()=>{const p=ld("lp2_plus");return p&&p.exp>Date.now()?p.exp:0};
+function homePlan(){
+  const uid=window.__lpUser?.uid;
+  if(!uid)return null;
+  const live=window.LPplan;
+  const cached=window.LPcachedHomePlan;
+  const ownLive=live?.uid===uid?live:null;
+  if(ownLive&&(!ownLive.unavailable||ownLive.exp>Date.now()))return ownLive;
+  if(cached?.uid===uid&&(cached.exp>Date.now()||(!ownLive&&cached.exp===0)))return cached;
+  return ownLive;
+}
+const plusExp=()=>{
+  const p=document.body.dataset.p==="index"&&window.__lpUser?homePlan():ld("lp2_plus");
+  return p&&p.exp>Date.now()?p.exp:0;
+};
 function gate(){const on=!!plusExp();
 [...$("wtc").children].forEach(c=>{if(c.tagName!=="H3"&&!c.classList.contains("lockbox"))c.hidden=!on});
 ["wtc"].forEach(id=>{const s=$(id);let lb=s.querySelector(".lockbox");if(!on&&!lb){lb=document.createElement("div");lb.className="lockbox";lb.innerHTML='<h3>A Lean Plate Plus feature</h3><p>Unlock this with a Plus plan, from ₹9 for a month.</p><p style="margin:0"><a class="add" href="plus.html">See plans</a></p>';s.appendChild(lb)}if(on&&lb)lb.remove()})}
@@ -461,6 +474,8 @@ if(!hero)return;
 const welcome=hero.innerHTML;
 const tools=document.querySelectorAll(".home-tools");
 const plusHome=document.getElementById("home-plus");
+const homeLoading=document.getElementById("home-loading");
+let authReady=!!window.__lpUser;
 const tabs=plusHome?[...plusHome.querySelectorAll('[role="tab"]')]:[];
 const trackingView=document.getElementById("home-tracking-view");
 let dashboardUid=null;
@@ -488,10 +503,13 @@ tabs.forEach((tab,i)=>{
 if(trackingView)trackingView.onchange=()=>selectTab(document.getElementById(trackingView.value));
 function draw(){
   const user=window.__lpUser;
+  const plan=homePlan();
+  const pending=!!homeLoading&&((!authReady&&!!ld("lp_prof"))||(!!user&&!plan));
+  hero.hidden=pending;
+  if(homeLoading)homeLoading.hidden=!pending;
   hero.classList.toggle("signed-in-dashboard",!!user);
-  $("bandsec").hidden=!!user;
-  for(const section of tools)section.hidden=!!user;
-  const plan=window.LPplan;
+  $("bandsec").hidden=pending||!!user;
+  for(const section of tools)section.hidden=pending||!!user;
   const paid=!!plusHome&&!!user&&plan?.uid===user.uid&&plan.exp>Date.now();
   if(plusHome)plusHome.hidden=!paid;
   if(!paid){
@@ -504,14 +522,8 @@ function draw(){
     hero.innerHTML='<h1>Your Plus dashboard</h1>';
   }
   hero.classList.toggle("plus-dashboard",paid);
-  if(paid)return;
+  if(paid||pending)return;
   if(!user){hero.innerHTML=welcome;return}
-  if(plusHome&&plan?.uid!==user.uid){
-    if(!hero.querySelector(".home-plan-status")){
-      hero.innerHTML='<h1>Your home</h1><p class="home-plan-status" role="status">Checking your plan…</p>';
-    }
-    return;
-  }
 
   const stats=LPstats(7);
   const history=ld("lp2_h")||{};
@@ -564,7 +576,14 @@ function draw(){
     <button type="button" class="menu dash-ask">Ask for help</button></nav>`;
   hero.querySelector(".dash-ask").onclick=()=>window.LPchatOpen?.();
 }
-window.addEventListener("lp-auth",draw);
+window.addEventListener("lp-auth",()=>{authReady=true;gate();draw()});
+if(homeLoading&&ld("lp_prof")){
+  setTimeout(()=>{
+    if(authReady)return;
+    authReady=true;
+    draw();
+  },5000);
+}
 window.addEventListener("lp-render",draw);
 draw();
 })();
