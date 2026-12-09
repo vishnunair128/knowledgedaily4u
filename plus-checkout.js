@@ -23,6 +23,44 @@
   let busy = false;
   let checkoutLibrary;
   let checkingPlan = false;
+  let paymentCheck;
+  const pendingPaymentKey = "lp_plus_payment_pending";
+  const paymentDelays = [0, 2000, 4000, 8000, 12000, 18000];
+
+  function pendingPayment(account) {
+    if (!account) return false;
+    try {
+      const saved = JSON.parse(localStorage.getItem(pendingPaymentKey));
+      return saved?.uid === account.uid && saved.until > Date.now();
+    } catch {
+      return false;
+    }
+  }
+
+  function rememberPayment(account) {
+    try {
+      localStorage.setItem(pendingPaymentKey, JSON.stringify({
+        uid: account.uid, until: Date.now() + 30 * 60 * 1000,
+      }));
+    } catch {}
+  }
+
+  function clearPendingPayment(account) {
+    if (!pendingPayment(account)) return;
+    try { localStorage.removeItem(pendingPaymentKey); } catch {}
+  }
+
+  function hasActivePlus(account, plan = window.LPplan) {
+    return Boolean(account && plan?.uid === account.uid && plan.exp > Date.now());
+  }
+
+  function activeMessage(plan) {
+    const date = new Date(plan.exp).toLocaleDateString("en-IN", {
+      day: "numeric", month: "long", year: "numeric",
+      hour: "numeric", minute: "2-digit", timeZoneName: "short", timeZone: "Asia/Kolkata",
+    });
+    return "Plus is active until " + date + ".";
+  }
 
   function checkoutBlocker(account, plan) {
     if (!account) return "Sign in to start a subscription.";
@@ -54,7 +92,11 @@
     const plan = window.LPplan;
     const available = plan?.uid === user?.uid && plan?.checkoutEnabled === true;
     for (const button of buttons) button.disabled = busy;
+    const active = hasActivePlus(user, plan);
+    if (active) clearPendingPayment(user);
     availability.textContent = !user ? "Sign in to check whether you can subscribe."
+      : active ? activeMessage(plan)
+      : pendingPayment(user) ? "If you completed payment, we’ll check for Plus access automatically. You can also select Check Plus status."
       : !plan ? "Checking whether checkout is available…"
       : plan.unavailable ? "Checkout status is unavailable. Check again shortly."
       : available ? "Plans renew automatically until canceled or the billing term ends."
@@ -97,13 +139,49 @@
     return checkoutLibrary;
   }
 
-  async function checkStatus(account) {
-    if (window.__lpUser !== account) return;
-    const plan = await window.LPrefreshPlan();
-    if (window.__lpUser !== account) return;
-    status.textContent = !plan ? "We could not check your plan. Try again shortly."
-      : plan.exp > Date.now() ? "Your Plus membership is active."
-      : "No active Plus payment yet. If you completed checkout, wait and check again before retrying.";
+  async function checkStatus(account, waitForPayment = pendingPayment(account)) {
+    if (!account || window.__lpUser !== account) return;
+    if (paymentCheck?.account === account) {
+      paymentCheck.waitForPayment ||= waitForPayment;
+      return;
+    }
+
+    const job = { account, waitForPayment };
+    paymentCheck = job;
+    status.textContent = waitForPayment ? "Checking for your Plus activation…" : "Checking your Plus status…";
+    let result;
+    try {
+      for (const delay of paymentDelays) {
+        if (delay && !job.waitForPayment) break;
+        if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+        if (window.__lpUser !== account || paymentCheck !== job) return;
+
+        try {
+          result = await window.LPrefreshPlan?.();
+        } catch {
+          result = null;
+        }
+        if (window.__lpUser !== account || paymentCheck !== job) return;
+        const active = hasActivePlus(account, result) ? result : window.LPplan;
+        if (hasActivePlus(account, active)) {
+          clearPendingPayment(account);
+          status.textContent = activeMessage(active);
+          render();
+          return;
+        }
+      }
+      status.textContent = job.waitForPayment
+        ? "Plus activation has not appeared yet. If you paid, use Check Plus status again before making another payment."
+        : !result || result.unavailable ? "We couldn’t check your plan. Try again shortly."
+        : "There’s no active Plus plan on this account.";
+    } finally {
+      if (paymentCheck === job) paymentCheck = null;
+    }
+  }
+
+  function resumePaymentCheck() {
+    const account = window.__lpUser;
+    if (!document.hidden && pendingPayment(account) && !hasActivePlus(account)) checkStatus(account, true);
   }
 
   async function checkPlanForConfirmation() {
@@ -152,21 +230,21 @@
         description: "Lean Plate Plus",
         prefill: { email: checkout.email || account.email },
         readonly: { email: true },
-        handler: async () => {
-          if (window.__lpUser === account) status.textContent = "Checking for payment confirmation…";
-          await checkStatus(account);
+        handler: () => {
           busy = false;
           render();
+          if (window.__lpUser === account) checkStatus(account, true);
         },
         modal: { ondismiss: () => {
           busy = false;
-          if (window.__lpUser === account) status.textContent = "Checkout closed. Check your payment status if you already paid.";
           render();
+          if (window.__lpUser === account) checkStatus(account, true);
         } },
       });
+      rememberPayment(account);
+      status.textContent = "Razorpay checkout is open.";
       widget.open();
       opened = true;
-      status.textContent = "";
     } catch (error) {
       if (window.__lpUser === account) status.textContent = error.message || "Could not open checkout. Try again later.";
     } finally {
@@ -223,7 +301,11 @@
     if (confirmation.open && selection?.account !== window.__lpUser) confirmation.close();
     status.textContent = "";
     render();
+    resumePaymentCheck();
   });
   window.addEventListener("lp-render", render);
+  window.addEventListener("pageshow", resumePaymentCheck);
+  document.addEventListener("visibilitychange", resumePaymentCheck);
   render();
+  resumePaymentCheck();
 })();
