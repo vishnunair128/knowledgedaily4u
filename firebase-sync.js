@@ -69,8 +69,8 @@ async function refreshPlan() {
 }
 window.LPrefreshPlan = refreshPlan;
 window.LPpayments = Object.freeze({
-  subscribe:(account, plan)=>paymentRequest(account, "/subscriptions", {
-    method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({plan}),
+  subscribe:(account, plan, email)=>paymentRequest(account, "/subscriptions", {
+    method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({plan,email}),
   }),
   cancel:account=>paymentRequest(account, "/subscriptions/cancel", {method:"POST"}),
 });

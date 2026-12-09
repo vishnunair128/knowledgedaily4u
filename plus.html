@@ -30,4 +30,18 @@
 <button class="add ghosta" id="pcancel" type="button" hidden>Turn off auto-renewal</button>
 <p class="small" id="pmsg" role="status"></p>
 <p class="small">Prices include applicable taxes. Review the renewal amount and schedule at Razorpay checkout. See the <a href="cancellation-and-refund.html">Cancellation and Refund Policy</a>.</p></div></section></main>
-<footer><p class="fl"><a href="privacy-policy.html">Privacy Policy</a><a href="terms-and-conditions.html">Terms and Conditions</a><a href="cancellation-and-refund.html">Cancellation and Refund</a><a href="shipping-and-exchange.html">Shipping and Exchange</a><a href="contact-us.html">Contact Us</a><a href="suggestions.html">Suggestions</a><a href="https://www.instagram.com/leanplateapp/" target="_blank" rel="noopener noreferrer">Instagram @leanplateapp</a></p><p class="small">General information and estimates, not medical advice. Please talk to a doctor or registered dietitian before changing how you eat, especially if you are pregnant, under 18 or have a health condition.</p><p class="small">© Knowledge Daily · knowledgedaily4u.online</p></footer></div><div id="toast" role="status"></div><script src="app.js?v=plus-status"></script><script src="extras.js?v=plus-status"></script><script src="plus-checkout.js?v=renewing-plus"></script><script type="module" src="firebase-sync.js?v=renewing-plus"></script></body></html>
+<dialog id="plus-confirmation" aria-labelledby="plus-confirm-heading">
+<form id="plus-email-form">
+<h2 id="plus-confirm-heading">Confirm your Plus plan</h2>
+<p>Signed in as <strong id="plus-account-email" style="overflow-wrap:anywhere"></strong></p>
+<p id="plus-billing-summary"></p>
+<p>Use the same email for Razorpay and Lean Plate so we can match Plus to your account.</p>
+<label for="plus-confirm-email">Re-enter your email</label>
+<input id="plus-confirm-email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="254" required autofocus>
+<div class="action-row" style="margin-top:14px">
+<button type="button" class="add ghosta" id="plus-confirm-cancel">Cancel</button>
+<button type="submit" class="add">Continue to Razorpay</button>
+</div>
+</form>
+</dialog>
+<footer><p class="fl"><a href="privacy-policy.html">Privacy Policy</a><a href="terms-and-conditions.html">Terms and Conditions</a><a href="cancellation-and-refund.html">Cancellation and Refund</a><a href="shipping-and-exchange.html">Shipping and Exchange</a><a href="contact-us.html">Contact Us</a><a href="suggestions.html">Suggestions</a><a href="https://www.instagram.com/leanplateapp/" target="_blank" rel="noopener noreferrer">Instagram @leanplateapp</a></p><p class="small">General information and estimates, not medical advice. Please talk to a doctor or registered dietitian before changing how you eat, especially if you are pregnant, under 18 or have a health condition.</p><p class="small">© Knowledge Daily · knowledgedaily4u.online</p></footer></div><div id="toast" role="status"></div><script src="app.js?v=plus-status"></script><script src="extras.js?v=plus-status"></script><script src="plus-checkout.js?v=plus-email-confirmation"></script><script type="module" src="firebase-sync.js?v=plus-email-confirmation"></script></body></html>
