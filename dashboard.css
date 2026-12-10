@@ -188,3 +188,102 @@ body[data-p="index"] #home-plus .home-calorie-card:not([open]) { background: var
   .dashboard-macro dd span { display: block; }
   .dashboard-primary .add { font-size: .91rem; }
 }
+
+.dashboard-rail { display: none; }
+
+@media (min-width: 1000px) {
+  html:not([data-shell="app"]) body[data-p="index"] {
+    --website-edge: clamp(25px, 3vw, 64px);
+  }
+
+  html:not([data-shell="app"]) body[data-p="index"] .wrap > nav,
+  html:not([data-shell="app"]) body[data-p="index"] .hero1.signed-in-dashboard,
+  html:not([data-shell="app"]) body[data-p="index"] #home-plus,
+  html:not([data-shell="app"]) body[data-p="index"] .wrap > .home-footer {
+    width: calc(100% - 2 * var(--website-edge));
+    max-width: none;
+    margin-inline: var(--website-edge) auto;
+  }
+
+  html:not([data-shell="app"]) body[data-p="index"]:has(.signed-in-dashboard) {
+    min-height: 100vh;
+    background: radial-gradient(circle, color-mix(in srgb, var(--mut) 14%, transparent) 1px, transparent 1px) 0 0 / 20px 20px;
+  }
+
+  .dashboard-workspace {
+    display: grid;
+    grid-template-columns: minmax(160px, 205px) minmax(0, 1fr);
+    gap: clamp(18px, 3.5vw, 45px);
+  }
+
+  .dashboard-rail {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: start;
+    gap: 3px;
+    align-self: start;
+    margin: 0;
+    padding: 9px;
+    border: 1px solid var(--line);
+    border-radius: 15px;
+    background: var(--surf);
+  }
+
+  .dashboard-rail :is(a,button) {
+    min-height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 11px;
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    color: var(--ink);
+    text-decoration: none;
+    text-align: left;
+    font-size: .87rem;
+    font-weight: 700;
+  }
+
+  .dashboard-rail [aria-current="page"] { background: var(--brand); color: var(--bt); }
+  .dashboard-rail :is(a,button):not([aria-current]):hover { background: var(--bg); }
+  .dashboard-rail + .dashboard-content { min-width: 0; }
+  .dashboard-grid { grid-template-areas: "nutrition week"; }
+  .dashboard-shortcuts { display: none; }
+
+  html:not([data-shell="app"]) body[data-p="index"] .home-cover {
+    justify-items: start;
+    align-items: center;
+    min-height: clamp(360px, 36vw, 550px);
+  }
+
+  html:not([data-shell="app"]) body[data-p="index"] .home-cover-photo {
+    width: 62%;
+    inset-inline: auto 0;
+    object-position: center;
+  }
+
+  html:not([data-shell="app"]) body[data-p="index"] .home-cover::before {
+    background: linear-gradient(90deg,var(--pan) 37%,color-mix(in srgb,var(--pan) 84%,transparent) 43%,transparent 66%);
+  }
+
+  html:not([data-shell="app"]) body[data-p="index"] .home-copy {
+    width: min(50%, 730px);
+    padding: 26px var(--website-edge);
+    text-align: left;
+  }
+
+  html:not([data-shell="app"]) body[data-p="index"] .home-copy :is(h1,.lead) {
+    margin-inline: 0;
+    max-width: 22ch;
+  }
+
+  html:not([data-shell="app"]) body[data-p="index"] .home-copy .lead { max-width: 44ch; }
+
+  html:not([data-shell="app"]) body[data-p="index"] .home-tools {
+    width: calc(100% - 2 * var(--website-edge));
+    max-width: 1640px;
+    margin-inline: var(--website-edge) auto;
+  }
+}

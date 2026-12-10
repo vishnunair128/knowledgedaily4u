@@ -1,3 +1,51 @@
+const appShell = (() => {
+  const requested = new URLSearchParams(location.search).get("app") === "1";
+  let shortcut = requested;
+  try {
+    if (requested) sessionStorage.setItem("lp_app_shell", "1");
+    shortcut ||= sessionStorage.getItem("lp_app_shell") === "1";
+  } catch {}
+  const installed = navigator.standalone === true ||
+    matchMedia("(display-mode: standalone)").matches ||
+    matchMedia("(display-mode: fullscreen)").matches;
+  if (!installed && !shortcut) return false;
+  document.documentElement.dataset.shell = "app";
+  const sheet = document.createElement("link");
+  sheet.rel = "stylesheet";
+  sheet.href = "app-shell.css?v=1";
+  document.head.append(sheet);
+  const page = document.body.dataset.p || "";
+  if (page === "setup" || document.querySelector(".app-tabs")) return true;
+  const bar = document.createElement("nav");
+  bar.className = "app-navigation";
+  bar.setAttribute("aria-label", "App navigation");
+  const sections = [
+    {label: "Today", page: "index", href: "index.html"},
+    {label: "Food", page: "food", href: "food.html"},
+    {label: "Move", page: "move", href: "move.html"},
+    {label: "Progress", page: "progress", href: "progress.html"},
+  ];
+  for (const section of sections) {
+    const link = document.createElement("a");
+    link.href = section.href;
+    link.textContent = section.label;
+    if (page === section.page || (section.page === "progress" && page === "performance")) {
+      link.setAttribute("aria-current", "page");
+    }
+    bar.append(link);
+  }
+  document.body.append(bar);
+  const menu = document.querySelector(".mg");
+  if (menu) {
+    const legal = document.createElement("div");
+    legal.innerHTML = '<h3>Policies</h3><a href="privacy-policy.html">Privacy policy</a>' +
+      '<a href="terms-and-conditions.html">Terms and conditions</a>' +
+      '<a href="cancellation-and-refund.html">Cancellation and refunds</a>';
+    menu.append(legal);
+  }
+  return true;
+})();
+
 const $=i=>document.getElementById(i)||Object.assign(document.createElement("div"),{value:""}),C=2*Math.PI*74;
 const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const ld=k=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(e){return null}};
@@ -691,8 +739,8 @@ function draw(){
   hero.hidden=pending;
   if(homeLoading)homeLoading.hidden=!pending;
   hero.classList.toggle("signed-in-dashboard",!!user);
-  $("bandsec").hidden=pending||!!user;
-  for(const section of tools)section.hidden=pending||!!user;
+  $("bandsec").hidden=pending||!!user||appShell;
+  for(const section of tools)section.hidden=pending||!!user||appShell;
   const paid=!!plusHome&&!!user&&plan?.uid===user.uid&&plan.exp>Date.now();
   if(plusHome)plusHome.hidden=!paid;
   if(!paid){
@@ -706,7 +754,18 @@ function draw(){
   hero.classList.toggle("plus-dashboard",paid);
   if(pending)return;
   if(!user){
-    if(lastDashboard){hero.innerHTML=welcome;lastDashboard="";}
+    const guest=appShell?`<div class="app-start">
+      <h1>Your day starts here</h1>
+      <p>Track meals, movement and progress.</p>
+      <button type="button" class="add" id="app-start-signin">Sign in</button>
+      <button type="button" class="menu" id="app-start-signup">Create an account</button>
+    </div>`:welcome;
+    if(!hero.querySelector(appShell?".app-start":".home-cover")||lastDashboard){
+      hero.innerHTML=guest;
+      lastDashboard="";
+      hero.querySelector("#app-start-signin")?.addEventListener("click",()=>window.dispatchEvent(new CustomEvent("lp-open",{detail:"in"})));
+      hero.querySelector("#app-start-signup")?.addEventListener("click",()=>window.dispatchEvent(new CustomEvent("lp-open",{detail:"up"})));
+    }
     return;
   }
 
@@ -738,7 +797,43 @@ function draw(){
   const shortcut=(label,url,tab,focus="")=>paid&&tab
     ? `<button type="button" data-dashboard-tab="${tab}" data-dashboard-focus="${focus}">${label}<span aria-hidden="true">↗</span></button>`
     : `<a href="${url}">${label}<span aria-hidden="true">↗</span></a>`;
-  const dashboard=`<div class="dashboard-heading">
+  if(appShell){
+    const today=`<div class="app-today-header"><div><p class="dashboard-date">${esc(dateLabel)}</p><h1>Today</h1></div>
+      <button type="button" class="menu" data-ci>Check in</button></div>
+    <section class="app-today-nutrition" aria-labelledby="app-nutrition-title">
+      <div class="app-today-balance"><div><h2 id="app-nutrition-title">Calories logged</h2>
+        <strong>${Math.round(totals.k).toLocaleString()}</strong> <span>kcal</span>
+        ${hasTarget?`<p>Estimated target ${cur.k.toLocaleString()} kcal</p>`:S.onboarding==="skipped"?'':'<p><a href="setup.html">Finish setup</a></p>'}
+      </div>${hasTarget?`<div class="dashboard-ring" style="--progress:${progress}%" aria-hidden="true"></div>`:''}</div>
+      <dl class="dashboard-macros">${macros}</dl>
+      ${foodAction}
+    </section>
+    <div class="app-today-actions">
+      <a href="food.html?view=today#water"><strong>${number.format(D.water||0)}<small> / 8</small></strong><span>Water</span></a>
+      <a href="progress.html#steps"><strong>Steps</strong><span>View or log</span></a>
+      <a href="move.html"><strong>${(D.wk||[]).length}</strong><span>Workouts</span></a>
+    </div>
+    <div class="app-today-links">
+      <a href="meals.html">Meal plans <span aria-hidden="true">›</span></a>
+      <a href="food.html?view=history">Food history <span aria-hidden="true">›</span></a>
+      <a href="account.html">My account <span aria-hidden="true">›</span></a>
+    </div>`;
+    if(today!==lastDashboard){
+      hero.innerHTML=today;
+      lastDashboard=today;
+    }
+    return;
+  }
+  const dashboard=`<div class="dashboard-workspace"><nav class="dashboard-rail" aria-label="Desktop dashboard navigation">
+      <a href="index.html" aria-current="page">Overview</a>
+      <a href="food.html">Food log</a>
+      ${shortcut("Meal plans","meals.html","meals")}
+      ${shortcut("Workouts","move.html","move")}
+      <a href="progress.html#steps">Steps</a>
+      <a href="progress.html#body-measurements">Measurements</a>
+      <a href="performance.html">Performance</a>
+      <a href="account.html">My account</a>
+    </nav><div class="dashboard-content"><div class="dashboard-heading">
     <div><p class="dashboard-date">${esc(dateLabel)}</p><h1>${name?`Welcome, ${esc(name)}`:"Your dashboard"}</h1></div>
     <button type="button" class="menu dashboard-check-in" data-ci>Daily check-in</button>
   </div>
@@ -767,7 +862,7 @@ function draw(){
       <dl class="dashboard-tallies"><div><dt>Water today</dt><dd>${number.format(D.water||0)}<span> / 8 glasses</span></dd></div>
         <div><dt>Workouts today</dt><dd>${(D.wk||[]).length}</dd></div></dl>
     </section>
-  </div>`;
+  </div></div></div>`;
   if(dashboard!==lastDashboard){
     hero.innerHTML=dashboard;
     lastDashboard=dashboard;

@@ -19,14 +19,58 @@ const slug=document.body.dataset.p||"";
 const mb=document.getElementById("menub"),md=document.getElementById("menud");
 if(mb&&md){mb.onclick=()=>md.showModal();md.addEventListener("click",e=>{if(e.target===md||e.target.closest("a")||e.target.closest("[data-close]"))md.close()})}
 /* tabs */
-document.querySelectorAll("[data-tabs]").forEach(c=>{const tabs=[...c.querySelectorAll(":scope>[data-tab]")];if(!tabs.length)return;
-const bar=document.createElement("div");bar.className="tabbar seg";bar.setAttribute("role","tablist");
-const sel=i=>{tabs.forEach((t,j)=>t.hidden=j!==i);[...bar.children].forEach((b,j)=>{b.classList.toggle("on",j===i);b.setAttribute("aria-selected",String(j===i))})};
-tabs.forEach((t,i)=>{const b=document.createElement("button");b.textContent=t.dataset.tab;b.setAttribute("role","tab");b.onclick=()=>sel(i);bar.appendChild(b)});
-c.before(bar);
-const requested=document.body.dataset.p==="food"?new URLSearchParams(location.search).get("view"):null;
-const requestedTab=tabs.findIndex(tab=>tab.dataset.tab.toLowerCase()===requested);
-sel(requestedTab>=0?requestedTab:+c.dataset.start||0)});
+document.querySelectorAll("[data-tabs]").forEach((container, groupIndex) => {
+  const panels = [...container.querySelectorAll(":scope > [data-tab]")];
+  if (!panels.length) return;
+  const list = document.createElement("div");
+  list.className = "tabbar seg";
+  list.setAttribute("role", "tablist");
+  list.setAttribute("aria-label", container.dataset.tabLabel || "Views");
+  const prefix = "lp-tabs-" + groupIndex;
+  const buttons = panels.map((panel, i) => {
+    const button = document.createElement("button");
+    button.id = `${prefix}-tab-${i}`;
+    button.type = "button";
+    button.textContent = panel.dataset.tab;
+    button.setAttribute("role", "tab");
+    if (!panel.id) panel.id = `${prefix}-panel-${i}`;
+    button.setAttribute("aria-controls", panel.id);
+    panel.setAttribute("role", "tabpanel");
+    panel.setAttribute("aria-labelledby", button.id);
+    if (!panel.querySelector("a[href], button, input, select, textarea, [tabindex], summary")) panel.tabIndex = 0;
+    button.onclick = () => select(i);
+    button.onkeydown = event => {
+      const next = {
+        ArrowLeft: (i + panels.length - 1) % panels.length,
+        ArrowRight: (i + 1) % panels.length,
+        Home: 0,
+        End: panels.length - 1,
+      }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      select(next);
+      buttons[next].focus();
+    };
+    list.append(button);
+    return button;
+  });
+
+  function select(index) {
+    panels.forEach((panel, i) => {
+      const active = i === index;
+      panel.hidden = !active;
+      buttons[i].classList.toggle("on", active);
+      buttons[i].setAttribute("aria-selected", String(active));
+      buttons[i].tabIndex = active ? 0 : -1;
+    });
+  }
+
+  container.before(list);
+  const requested = document.body.dataset.p === "food" ? new URLSearchParams(location.search).get("view") : null;
+  const requestedTab = panels.findIndex(panel => panel.dataset.tab.toLowerCase() === requested);
+  const initial = Number(container.dataset.start);
+  select(requestedTab >= 0 ? requestedTab : (panels[initial] ? initial : 0));
+});
 /* calculator steps */
 const wc=document.getElementById("wizcard");
 if(wc){const steps=[...document.querySelectorAll("[data-step]")],dots=document.getElementById("stepdots");let i=0;
