@@ -23,7 +23,17 @@
 <div class="food-quantity"><button class="menu" type="button" id="recipe-add-ingredient">Add ingredient</button>
 <button class="add" type="submit">Save recipe</button></div></form>
 <div id="recipe-list"></div>
-</details></div>
+</details>
+<details id="saved-meals"><summary>Saved meals</summary>
+<p class="small">Save foods and portions from today’s log so you can reuse them. Saved meals stay in this browser.</p>
+<p class="small" id="saved-meal-empty">Log some food to save a meal.</p>
+<form id="saved-meal-form" hidden>
+<label>Meal name <input type="text" name="mealName" maxlength="100" required></label>
+<fieldset><legend>Foods to save</legend><div id="saved-meal-foods"></div></fieldset>
+<button class="add" type="submit">Save meal</button>
+</form><div id="saved-meal-list"></div>
+</details>
+</div>
 <div data-tab="Today"><div class="card"><div class="ringbox" style="width:min(100%,220px)"><svg class="ring" viewBox="0 0 180 180" aria-hidden="true"><circle cx="90" cy="90" r="74" style="stroke:var(--line)"/><circle id="lr" cx="90" cy="90" r="74" stroke="var(--brand)"/></svg><div class="mid"><div class="n" id="left" style="font-size:2.4rem">0</div><div class="small" style="color:var(--mut)" id="leftl">kcal left</div></div></div><div style="margin-top:28px" id="prog"></div></div>
 <div class="card" style="margin-top:28px"><h3>What you ate</h3><div id="list"></div><p class="small" style="color:var(--mut)" id="none">Nothing logged yet. Search a food on the Add food tab.</p><p class="small" style="color:var(--mut)">Use + and − to change servings. Half servings work too.</p><p style="margin:14px 0 0"><button class="add ghosta" id="clr" style="margin-left:0">Clear today</button></p></div>
 <div class="card" style="margin-top:28px"><h3>Water</h3><div class="water" id="water"></div><p class="small" style="color:var(--mut);margin:8px 0 0" id="wn"></p></div></div><div data-tab="History"><section class="card" aria-labelledby="food-history-heading">
@@ -43,4 +53,4 @@
 <p class="small">Your target is an estimate. You can carry on with your usual meal and activity routine.</p>
 <form method="dialog"><button class="add" autofocus>Done</button></form>
 </dialog>
-<footer><p class="fl"><a href="privacy-policy.html">Privacy Policy</a><a href="terms-and-conditions.html">Terms and Conditions</a><a href="cancellation-and-refund.html">Cancellation and Refund</a><a href="shipping-and-exchange.html">Shipping and Exchange</a><a href="contact-us.html">Contact Us</a><a href="suggestions.html">Suggestions</a><a href="https://www.instagram.com/leanplateapp/" target="_blank" rel="noopener noreferrer">Instagram @leanplateapp</a></p><p class="small">General information and estimates, not medical advice. Please talk to a doctor or registered dietitian before changing how you eat, especially if you are pregnant, under 18 or have a health condition.</p><p class="small">© Knowledge Daily · knowledgedaily4u.online</p></footer></div><div id="toast" role="status"></div><script src="app.js?v=measured-food"></script><script src="extras.js?v=phone"></script><script type="module" src="firebase-sync.js?v=setup-flow"></script><script src="food-history.js?v=1"></script><script src="food-recipes.js?v=1"></script></body></html>
+<footer><p class="fl"><a href="privacy-policy.html">Privacy Policy</a><a href="terms-and-conditions.html">Terms and Conditions</a><a href="cancellation-and-refund.html">Cancellation and Refund</a><a href="shipping-and-exchange.html">Shipping and Exchange</a><a href="contact-us.html">Contact Us</a><a href="suggestions.html">Suggestions</a><a href="https://www.instagram.com/leanplateapp/" target="_blank" rel="noopener noreferrer">Instagram @leanplateapp</a></p><p class="small">General information and estimates, not medical advice. Please talk to a doctor or registered dietitian before changing how you eat, especially if you are pregnant, under 18 or have a health condition.</p><p class="small">© Knowledge Daily · knowledgedaily4u.online</p></footer></div><div id="toast" role="status"></div><script src="app.js?v=measured-food"></script><script src="extras.js?v=phone"></script><script type="module" src="firebase-sync.js?v=setup-flow"></script><script src="food-history.js?v=1"></script><script src="food-recipes.js?v=1"></script><script src="saved-meals.js?v=1"></script></body></html>
