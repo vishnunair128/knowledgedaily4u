@@ -8,6 +8,7 @@
   const catalogue = new Map([...ALL].sort((a, b) => a.n.localeCompare(b.n)).map(food => [food.n, food]));
   const nutrients = ["k", "p", "c", "f"];
   const format = new Intl.NumberFormat(undefined, {maximumFractionDigits: 2});
+  const ingredientFormat = new Intl.NumberFormat(undefined, {maximumSignificantDigits: 6});
 
   const storageKey = () => "lp2_recipes:" + (window.__lpUser?.uid || "guest");
   const recipes = () => ld(storageKey()) || [];
@@ -50,6 +51,29 @@
     return food;
   }
 
+  function recipeScale(recipe) {
+    const scale = document.createElement("details");
+    scale.innerHTML = '<summary>Scale recipe</summary><label>Servings to make ' +
+      '<input type="number" min="0.01" max="10000" step="any" inputmode="decimal"></label><ul aria-live="polite"></ul>';
+    const amount = scale.querySelector("input");
+    const ingredients = scale.querySelector("ul");
+    amount.value = String(recipe.yield);
+    function update() {
+      const servings = amount.valueAsNumber;
+      ingredients.replaceChildren();
+      if (!amount.validity.valid || !Number.isFinite(servings)) return;
+      for (const ingredient of recipe.ingredients) {
+        const li = document.createElement("li");
+        const quantity = ingredient.amount * servings / recipe.yield;
+        li.textContent = ingredient.name + " · " + ingredientFormat.format(quantity) + " " + ingredient.unit;
+        ingredients.append(li);
+      }
+    }
+    amount.addEventListener("input", update);
+    update();
+    return scale;
+  }
+
   function render() {
     list.replaceChildren();
     for (const recipe of recipes()) {
@@ -80,7 +104,9 @@
         render();
         addIngredient.focus();
       });
-      list.append(item);
+      const card = document.createElement("div");
+      card.append(item, recipeScale(recipe));
+      list.append(card);
     }
   }
 
