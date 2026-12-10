@@ -54,6 +54,7 @@ input[type=range]{width:100%;accent-color:var(--brand);height:28px;margin:0}
 .seg button.on{background:var(--brand);color:var(--bt);border-color:var(--brand)}
 .panel{background:var(--pan);color:var(--pant);border-radius:28px;padding:26px;position:sticky;top:12px}
 .panel .m{color:var(--panm)}
+#respanel .panel{--p:#ededed;--c:#c4c4c4;--f:#a3a3a3}
 .ringbox{position:relative;width:min(100%,260px);margin:0 auto}
 svg.ring{width:100%;display:block;transform:rotate(-90deg)}
 .ring circle{fill:none;stroke-width:16;stroke-linecap:round;transition:stroke-dasharray .6s ease,stroke-dashoffset .6s ease,stroke .3s}
