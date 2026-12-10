@@ -114,8 +114,8 @@ const HAB=["Hit my protein target","Walk for 20 minutes","Drink 8 glasses of wat
 const MAC={p:{n:"Protein",k:4,col:"var(--p)",why:"Protects muscle while you lose fat and keeps hunger low.",src:"Eggs, dal, paneer, curd, chicken, fish, tofu, soya",max:200},c:{n:"Carbs",k:4,col:"var(--c)",why:"Your body’s main fuel. Pick slow carbs with fibre so energy stays steady.",src:"Oats, millets, whole wheat roti, fruit, vegetables, pulses",max:400},f:{n:"Fat",k:9,col:"var(--f)",why:"Needed for hormones and vitamins, but packed with calories. A little goes far.",src:"Nuts, seeds, olive or mustard oil, avocado, ghee in small amounts",max:120}};
 let tab="p",cur={};
 
-function calc(){const b=10*S.wt+6.25*S.ht-5*S.age+(S.sex==="m"?5:-161),tdee=Math.round(b*S.act),floor=S.sex==="m"?1500:1200;
-const dd=S.goal==="maintain"?0:Math.round(S.pace*1100)*(S.goal==="gain"?-1:1);let k=tdee-dd,hit=false;if(k<floor){k=floor;hit=true}
+function calc(goal=S.goal){const b=10*S.wt+6.25*S.ht-5*S.age+(S.sex==="m"?5:-161),tdee=Math.round(b*S.act),floor=S.sex==="m"?1500:1200;
+const dd=goal==="maintain"?0:Math.round(S.pace*1100)*(goal==="gain"?-1:1);let k=tdee-dd,hit=false;if(k<floor){k=floor;hit=true}
 const proteinPerKg=S.style==="hp"?2:S.style==="lc"?1.8:1.6;
 const fatShare=S.style==="lc"?.35:.27;
 const f=Math.round(k*fatShare/9);

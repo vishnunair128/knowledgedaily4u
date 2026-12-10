@@ -956,3 +956,17 @@ body[data-p="index"] #plus-panel-today .home-check-in {
 .food-check-macros :is(th,td){padding:6px 3px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
 .food-check-macros th:first-child{text-align:left;padding-left:0}
 .food-item-macros{display:flex;flex-wrap:wrap;gap:0 8px;font-size:.8rem;color:var(--mut)}
+
+
+.weekly-meals{margin:0 0 16px}
+.weekly-meals summary{font-weight:700;cursor:pointer}
+.weekly-meals select{display:block;width:100%;min-height:40px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.weekly-plan-settings,#weekly-meal-day{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px}
+.weekly-plan-settings label{font-weight:600}
+#weekly-meal-result{border-top:1px solid var(--line);margin-top:18px;padding-top:16px}
+#weekly-meal-date{max-width:300px;margin:4px 0 12px}
+.weekly-meal{border:1px solid var(--line);border-radius:10px;padding:12px}
+.weekly-meal h4,.weekly-meal p,.weekly-meal ul{margin:0}
+.weekly-meal ul{padding-left:18px;margin-top:8px}
+.weekly-meal li{margin-bottom:5px}
+.weekly-meal li span{display:block;font-size:.85rem;color:var(--mut)}

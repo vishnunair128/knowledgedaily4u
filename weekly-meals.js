@@ -1,0 +1,253 @@
+(() => {
+  "use strict";
+
+  const nutrients = ["k", "p", "c", "f"];
+  const mealNames = ["Breakfast", "Lunch", "Snack", "Dinner"];
+  const goalNames = {lose: "Lose weight", maintain: "Maintain weight", gain: "Gain weight"};
+  // Templates use the same portions and nutrition estimates as the Food Log.
+  const breakfast = [
+    [["Oats porridge with milk", 1.5], ["Banana", 1], ["Curd", 1]],
+    [["Idli", 1.5], ["Sambar", 1.5], ["Orange", 1]],
+    [["Moong dal chilla", 2], ["Curd", 1], ["Guava", 1]],
+    [["Poha", 1], ["Curd", 1], ["Roasted chana", 1]],
+    [["Besan chilla", 2], ["Curd", 1], ["Papaya", 1]],
+    [["Plain dosa", 2], ["Sambar", 1], ["Orange", 1]],
+    [["Upma", 1], ["Milk, toned", 1], ["Guava", 1]],
+  ];
+  const lunch = [
+    [["Roti / chapati", 2], ["Dal", 1.5], ["Mixed veg curry", 1], ["Curd", 1]],
+    [["Brown rice", 1], ["Rajma", 1.5], ["Cucumber salad", 1], ["Curd", 1]],
+    [["Roti / chapati", 2], ["Chole", 1], ["Mixed veg salad", 1], ["Curd", 1]],
+    [["White rice", 1], ["Soya chunks", 1.5], ["Mixed veg curry", 1], ["Curd", 1]],
+    [["Roti / chapati", 2], ["Palak paneer", 1], ["Cucumber salad", 1], ["Curd", 1]],
+    [["Brown rice", 1], ["Dal", 1.5], ["Bhindi fry", 1], ["Curd", 1]],
+    [["Roti / chapati", 2], ["Tofu", 2], ["Mixed veg curry", 1], ["Buttermilk", 1]],
+  ];
+  const snack = [
+    [["Apple", 1], ["Roasted chana", 1]], [["Papaya", 1], ["Almonds", 1], ["Curd", 1]],
+    [["Banana", 1], ["Milk, toned", 1]], [["Orange", 1], ["Roasted makhana", 1], ["Curd", 1]],
+    [["Guava", 1], ["Peanuts", 1]], [["Apple", 1], ["Buttermilk", 1], ["Roasted chana", 1]],
+    [["Papaya", 1], ["Milk, toned", 1], ["Almonds", 1]],
+  ];
+  const dinner = [
+    [["Brown rice", 1], ["Tofu", 2], ["Bhindi fry", 1], ["Mixed veg salad", 1]],
+    [["Roti / chapati", 2], ["Palak paneer", 1], ["Mixed veg salad", 1], ["Curd", 1]],
+    [["White rice", 1], ["Sambar", 1.5], ["Tofu", 1.5], ["Cucumber salad", 1]],
+    [["Roti / chapati", 2], ["Rajma", 1], ["Bhindi fry", 1], ["Tofu", 1]],
+    [["Brown rice", 1], ["Soya chunks", 1.5], ["Mixed veg curry", 1], ["Cucumber salad", 1]],
+    [["Roti / chapati", 2], ["Tofu", 1.5], ["Aloo gobi", 1], ["Curd", 1]],
+    [["White rice", 1], ["Chole", 1], ["Mixed veg salad", 1], ["Soya chunks", 1]],
+  ];
+  const mixedDinner = [
+    ["Fish curry", 1], ["Chicken curry", 1], ["Grilled chicken breast", 1.25],
+    ["Egg curry", 1], ["Fish curry", 1], ["Tandoori chicken", 1], ["Grilled chicken breast", 1.25],
+  ];
+
+  const zero = () => ({k: 0, p: 0, c: 0, f: 0});
+  function totals(items) {
+    const result = zero();
+    for (const {food, quarters} of items) {
+      for (const key of nutrients) result[key] += food[key] * quarters / 4;
+    }
+    return result;
+  }
+
+  function fitPortions(foods, templates, target) {
+    const groups = templates.map(meal => meal.map(([name, servings]) => ({
+      food: foods.get(name), base: servings * 4, quarters: servings * 4,
+    })));
+    const items = groups.flat();
+    const weights = [12, 1.5, 1, 1];
+    function score() {
+      const actual = totals(items);
+      const error = nutrients.reduce((sum, key, i) => {
+        const difference = (actual[key] - target[key]) / Math.max(target[key], 15);
+        return sum + weights[i] * difference ** 2;
+      }, 0);
+      return error + items.reduce((sum, item) => sum + .009 * ((item.quarters - item.base) / item.base) ** 2, 0);
+    }
+    for (let step = 0; step < 160; step++) {
+      let best = score() - 1e-9;
+      let change = null;
+      for (const item of items) {
+        for (const direction of [-1, 1]) {
+          const next = item.quarters + direction;
+          if (next < Math.max(2, item.base / 2) || next > Math.max(12, item.base * 2)) continue;
+          item.quarters = next;
+          const candidate = score();
+          item.quarters -= direction;
+          if (candidate < best) {
+            best = candidate;
+            change = [item, direction];
+          }
+        }
+      }
+      if (!change) break;
+      change[0].quarters += change[1];
+    }
+    return {meals: groups.map((items, i) => ({name: mealNames[i], items, totals: totals(items)})), totals: totals(items)};
+  }
+
+  function buildWeek(foods, target, preference, start) {
+    return Array.from({length: 7}, (_, i) => {
+      const date = new Date(start);
+      date.setDate(date.getDate() + i);
+      const slot = (date.getDay() + 6) % 7;
+      const evening = [...dinner[slot]];
+      if (preference === "mixed") evening[evening[1][0] === "Sambar" ? 2 : 1] = mixedDinner[slot];
+      return {date, ...fitPortions(foods, [breakfast[slot], lunch[slot], snack[slot], evening], target)};
+    });
+  }
+
+  const panel = document.getElementById("weekly-meals");
+  if (!panel) return;
+  if (location.hash === "#weekly-meals") panel.open = true;
+  const form = document.getElementById("weekly-meal-form");
+  const notice = document.getElementById("weekly-meal-notice");
+  const result = document.getElementById("weekly-meal-result");
+  const dateSelect = document.getElementById("weekly-meal-date");
+  const dayView = document.getElementById("weekly-meal-day");
+  const foodMap = new Map(ALL.map(food => [food.n, food]));
+  const num = new Intl.NumberFormat(undefined, {maximumFractionDigits: 1});
+  const portions = new Intl.NumberFormat(undefined, {maximumFractionDigits: 2});
+  const dateFormat = new Intl.DateTimeFormat(undefined, {weekday: "long", month: "short", day: "numeric"});
+  const midnight = date => new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  let activePlan = null;
+  let week = [];
+  let owner = null;
+
+  function eligibility() {
+    if (!("__lpUser" in window)) return "Checking your plan…";
+    if (!window.__lpUser) return 'Sign in to plan your week. <button type="button" class="add" data-week-signin>Sign in</button>';
+    const uid = window.__lpUser.uid;
+    const live = window.LPplan?.uid === uid ? window.LPplan : null;
+    const cached = window.LPcachedHomePlan?.uid === uid ? window.LPcachedHomePlan : null;
+    const entitlement = live && !live.unavailable ? live
+      : [live, cached].find(plan => plan?.exp > Date.now());
+    if (!live && !cached) return "Checking your Plus access…";
+    if (live?.unavailable && !entitlement) return "Couldn’t verify Plus right now. Reopen this page to retry.";
+    if (!(entitlement?.exp > Date.now())) return 'Weekly planning is included with Plus. <a href="plus.html">See Plus plans</a>';
+    if (S.onboarding !== "complete") return 'Complete your profile to use your current targets. <a href="setup.html">Open setup</a>';
+    const height = S.ht / 100;
+    if (S.age < 18 || (S.goal === "lose" && Math.min(S.wt, S.gw) / height ** 2 < 18.5)) {
+      return "Ask a doctor or registered dietitian for help setting an appropriate meal plan.";
+    }
+    return "";
+  }
+
+  function progress() {
+    const cutoff = midnight(new Date());
+    cutoff.setDate(cutoff.getDate() - 28);
+    const entries = W.map(entry => ({date: new Date(entry.d + "T00:00:00"), weight: entry.w}))
+      .filter(entry => Number.isFinite(entry.weight) && entry.date >= cutoff && entry.date <= new Date())
+      .sort((a, b) => a.date - b.date);
+    if (!entries.length) return "Based on your profile. Log weight in Progress to refresh your calorie target.";
+    const latest = entries.at(-1);
+    const first = entries[0];
+    const span = latest.date - first.date;
+    return "Latest logged weight " + fK(latest.weight) + " on " + dateFormat.format(latest.date) +
+      (span >= 7 * 86400000 ? " · " + fD(latest.weight - first.weight) + " over the last " + Math.round(span / 86400000) + " days." : ".");
+  }
+
+  function weeklyGoal() {
+    const goalReached = (S.goal === "lose" && S.wt <= S.gw) || (S.goal === "gain" && S.wt >= S.gw);
+    return goalReached ? "maintain" : S.goal;
+  }
+
+  function planKey(uid) {
+    return "lp2_weekly_meals:" + uid;
+  }
+
+  function showDay() {
+    const day = week[Number(dateSelect.value)];
+    if (!day) return;
+    document.getElementById("weekly-day-heading").textContent = dateFormat.format(day.date);
+    document.getElementById("weekly-day-totals").textContent = nutrition(day.totals);
+    dayView.innerHTML = day.meals.map(meal => `<section class="weekly-meal">
+      <h4>${meal.name}</h4><p class="small">${nutrition(meal.totals)}</p>
+      <ul>${meal.items.map(({food, quarters}) => `<li>${esc(food.n)} <span>${portions.format(quarters / 4)} × ${esc(fS(food.s))}</span></li>`).join("")}</ul>
+    </section>`).join("");
+  }
+
+  function nutrition({k, p, c, f}) {
+    return `${num.format(Math.round(k))} kcal · ${num.format(p)} g protein · ${num.format(c)} g carbs · ${num.format(f)} g fat`;
+  }
+
+  function showPlan(plan) {
+    const start = new Date(plan.start);
+    week = buildWeek(foodMap, plan.target, plan.preference, start);
+    dateSelect.replaceChildren(...week.map(({date}, i) => new Option(dateFormat.format(date), i)));
+    const today = midnight(new Date()).getTime();
+    const day = week.findIndex(item => item.date.getTime() === today);
+    dateSelect.value = String(Math.max(0, day));
+    const average = zero();
+    for (const day of week) for (const key of nutrients) average[key] += day.totals[key] / week.length;
+    document.getElementById("weekly-plan-target").textContent =
+      `${goalNames[plan.goal]} · ${plan.preference === "veg" ? "Vegetarian" : "Includes eggs, fish and chicken"} · Daily target ${nutrition(plan.target)}`;
+    document.getElementById("weekly-plan-average").textContent = "Planned daily average " + nutrition(average);
+    result.hidden = false;
+    showDay();
+  }
+
+  function refresh() {
+    const uid = window.__lpUser?.uid || null;
+    const message = eligibility();
+    if (uid !== owner) {
+      owner = uid;
+      week = [];
+      activePlan = uid ? ld(planKey(uid)) : null;
+      const start = activePlan?.start;
+      const end = new Date(start);
+      end.setDate(end.getDate() + 7);
+      if (!start || !Number.isFinite(end.getTime()) || end <= midnight(new Date()) ||
+        !nutrients.every(key => Number.isFinite(activePlan?.target?.[key])) ||
+        !["veg", "mixed"].includes(activePlan?.preference) || !goalNames[activePlan?.goal]) activePlan = null;
+      if (activePlan) form.elements.preference.value = activePlan.preference;
+      if (!activePlan) form.reset();
+    }
+    notice.innerHTML = message;
+    notice.hidden = !message;
+    form.hidden = !!message;
+    result.hidden = !!message || !activePlan || form.elements.medical.value === "yes";
+    if (message) return;
+    document.getElementById("weekly-meal-progress").textContent = progress() +
+      (weeklyGoal() !== S.goal ? " You’ve reached your goal weight. New weekly plans use your estimated maintenance target." : "");
+    if (activePlan && result.hidden === false && !week.length) showPlan(activePlan);
+  }
+
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    if (eligibility()) return;
+    const feedback = document.getElementById("weekly-meal-feedback");
+    if (form.elements.medical.value === "yes") {
+      activePlan = null;
+      week = [];
+      result.hidden = true;
+      try { localStorage.removeItem(planKey(owner)); } catch {}
+      feedback.textContent = "Ask a doctor or registered dietitian for a meal plan that fits your allergy or prescribed diet.";
+      feedback.hidden = false;
+      return;
+    }
+    feedback.hidden = true;
+    const goal = weeklyGoal();
+    const estimate = calc(goal);
+    const target = Object.fromEntries(nutrients.map(key => [key, estimate[key]]));
+    if (!nutrients.every(key => Number.isFinite(target[key])) || target.k <= 0) return;
+    activePlan = {start: midnight(new Date()).getTime(), preference: form.elements.preference.value, target, goal};
+    sv(planKey(owner), activePlan);
+    showPlan(activePlan);
+    document.getElementById("weekly-plan-heading").focus();
+  });
+
+  dateSelect.addEventListener("change", showDay);
+  notice.addEventListener("click", event => {
+    if (event.target.closest("[data-week-signin]")) window.dispatchEvent(new CustomEvent("lp-open", {detail: "in"}));
+  });
+  form.elements.medical.addEventListener("change", () => {
+    const feedback = document.getElementById("weekly-meal-feedback");
+    if (form.elements.medical.value !== "yes") feedback.hidden = true;
+    refresh();
+  });
+  for (const event of ["lp-auth", "lp-render"]) window.addEventListener(event, refresh);
+  refresh();
+})();
