@@ -506,7 +506,43 @@ const rows=[["Your height",fH(S.ht)],["Your weight",fK(S.wt)],["Healthy weight f
 $("hc").innerHTML=`<div class="big">${b.toFixed(1)}</div><div style="font-weight:700;margin-bottom:10px">BMI: ${cat}</div><div style="display:flex;height:12px;border-radius:6px;overflow:hidden"><i style="width:17.5%;background:var(--f)"></i><i style="width:22.5%;background:var(--brand)"></i><i style="width:10%;background:var(--c)"></i><i style="width:50%;background:var(--p)"></i></div><div style="position:relative;height:18px"><span style="position:absolute;left:${pos}%;transform:translateX(-50%)" aria-hidden="true">▲</span></div>`+rows.map(r=>`<div class="fr" style="grid-template-columns:1fr auto"><span>${r[0]}</span><b>${r[1]}</b></div>`).join("")+`<p class="small" style="color:var(--mut);margin:10px 0 0">BMI is a rough guide and cannot see muscle. Cut-offs follow Asia-Pacific guidance used in India. The general WHO healthy range goes up to 24.9.</p>`}
 
 let W=ld("lp2_w")||[];
-function renderWeight(){const el=$("wc");
+function weightTrend(entries, end){
+  const days = new Map();
+  for(const {d,w} of entries){
+    if(typeof d==="string"&&Number.isFinite(w)&&w>0)days.set(d,w);
+  }
+  function sample(start){
+    const values=[];
+    for(let offset=start;offset<start+7;offset++){
+      const day=new Date(end);
+      day.setDate(day.getDate()-offset);
+      const value=days.get(day.toLocaleDateString("en-CA"));
+      if(value!==undefined)values.push(value);
+    }
+    return {count:values.length,average:values.reduce((total,value)=>total+value,0)/values.length};
+  }
+  return {current:sample(0),previous:sample(7)};
+}
+function renderWeightTrend(){
+  const element=document.getElementById("weight-trend");
+  if(!element)return;
+  const {current,previous}=weightTrend(W,new Date());
+  if(current.count<2){
+    element.textContent="Log weight on 2 days in the last 7 days to see your average.";
+    return;
+  }
+  const format=new Intl.NumberFormat(undefined,{maximumFractionDigits:1});
+  const average=format.format(current.average)+" kg ("+format.format(current.average*LB)+" lb)";
+  const change=current.average-previous.average;
+  let comparison="";
+  if(previous.count>=2){
+    const direction=change<0?"lower":"higher";
+    comparison=Math.abs(change)<.05?" · Same as the prior 7-day average to 0.1 kg":
+      " · "+format.format(Math.abs(change))+" kg ("+format.format(Math.abs(change)*LB)+" lb) "+direction+" than the prior 7-day average";
+  }
+  element.textContent="7-day average: "+average+" (based on "+current.count+" logged days)"+comparison+".";
+}
+function renderWeight(){renderWeightTrend();const el=$("wc");
 if(W.length<2){el.innerHTML='<text x="150" y="60" text-anchor="middle" font-size="12" style="fill:var(--mut)">Log your weight on 2 or more days to see your chart</text>'}
 else{const ws=W.map(x=>x.w),mn=Math.min(...ws)-1,mx=Math.max(...ws)+1,pt=W.map((x,i)=>[14+i*272/(W.length-1),106-(x.w-mn)/(mx-mn)*92]);
 el.innerHTML='<path d="M'+pt.map(p=>p.join(",")).join(" L")+'" fill="none" stroke-width="3" stroke-linejoin="round" style="stroke:var(--brand)"/>'+pt.map(p=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3.5" style="fill:var(--brand)"/>').join("")+'<text x="4" y="12" font-size="10" style="fill:var(--mut)">'+mx.toFixed(0)+' kg / '+lbs(mx)+' lb</text><text x="4" y="118" font-size="10" style="fill:var(--mut)">'+mn.toFixed(0)+' kg / '+lbs(mn)+' lb</text>'}
