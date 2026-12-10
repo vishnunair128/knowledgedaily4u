@@ -88,15 +88,37 @@
     return {meals: groups.map((items, i) => ({name: mealNames[i], items, totals: totals(items)})), totals: totals(items)};
   }
 
-  function buildWeek(foods, target, preference, start) {
+  function mealTemplate(meal, slot, preference) {
+    if (meal !== 3 || preference !== "mixed") return [breakfast, lunch, snack, dinner][meal][slot];
+    const items = [...dinner[slot]];
+    items[items[1][0] === "Sambar" ? 2 : 1] = mixedDinner[slot];
+    return items;
+  }
+
+  function buildWeek(foods, target, preference, start, swaps = {}) {
     return Array.from({length: 7}, (_, i) => {
       const date = new Date(start);
       date.setDate(date.getDate() + i);
       const slot = (date.getDay() + 6) % 7;
-      const evening = [...dinner[slot]];
-      if (preference === "mixed") evening[evening[1][0] === "Sambar" ? 2 : 1] = mixedDinner[slot];
-      return {date, ...fitPortions(foods, [breakfast[slot], lunch[slot], snack[slot], evening], target)};
+      const original = mealNames.map((_, meal) => mealTemplate(meal, slot, preference));
+      const plan = fitPortions(foods, original, target);
+      const meals = plan.meals.map((meal, index) => {
+        const alternative = swaps[i]?.[index];
+        if (!Number.isInteger(alternative) || alternative < 0 || alternative >= 7 || alternative === slot) return meal;
+        const replacement = fitPortions(foods, [mealTemplate(index, alternative, preference)], meal.totals).meals[0];
+        return {...replacement, name: meal.name};
+      });
+      return {date, slot, meals, totals: totals(meals.flatMap(meal => meal.items))};
     });
+  }
+
+  function shoppingItems(days) {
+    const items = new Map();
+    for (const day of days) for (const meal of day.meals) for (const {food, quarters} of meal.items) {
+      const saved = items.get(food.n);
+      items.set(food.n, {food, quarters: (saved?.quarters || 0) + quarters});
+    }
+    return [...items.values()].sort((a, b) => a.food.n.localeCompare(b.food.n));
   }
 
   const panel = document.getElementById("weekly-meals");
@@ -205,10 +227,21 @@
     if (!day) return;
     document.getElementById("weekly-day-heading").textContent = dateFormat.format(day.date);
     document.getElementById("weekly-day-totals").textContent = nutrition(day.totals);
-    dayView.innerHTML = day.meals.map(meal => `<section class="weekly-meal">
+    dayView.innerHTML = day.meals.map((meal, i) => `<section class="weekly-meal">
       <h4>${meal.name}</h4><p class="small">${nutrition(meal.totals)}</p>
       <ul>${meal.items.map(({food, quarters}) => `<li>${esc(food.n)} <span>${portions.format(quarters / 4)} × ${esc(fS(food.s))}</span></li>`).join("")}</ul>
+      <button type="button" class="menu weekly-swap" data-meal="${i}" aria-label="Swap ${meal.name.toLowerCase()}">Swap</button>
     </section>`).join("");
+  }
+
+  function paintTotals(plan) {
+    const average = zero();
+    for (const day of week) for (const key of nutrients) average[key] += day.totals[key] / week.length;
+    document.getElementById("weekly-plan-target").textContent =
+      `${goalNames[plan.goal]} · ${plan.preference === "veg" ? "Vegetarian" : "Includes eggs, fish and chicken"} · Daily target ${nutrition(plan.target)}`;
+    document.getElementById("weekly-plan-average").textContent = "Planned daily average " + nutrition(average);
+    document.getElementById("weekly-shopping-list").innerHTML = shoppingItems(week).map(({food, quarters}) =>
+      `<li><span>${esc(food.n)}</span><span>${portions.format(quarters / 4)} × ${esc(fS(food.s))}</span></li>`).join("");
   }
 
   function nutrition({k, p, c, f}) {
@@ -217,16 +250,12 @@
 
   function showPlan(plan) {
     const start = new Date(plan.start);
-    week = buildWeek(foodMap, plan.target, plan.preference, start);
+    week = buildWeek(foodMap, plan.target, plan.preference, start, plan.swaps);
     dateSelect.replaceChildren(...week.map(({date}, i) => new Option(dateFormat.format(date), i)));
     const today = midnight(new Date()).getTime();
     const day = week.findIndex(item => item.date.getTime() === today);
     dateSelect.value = String(Math.max(0, day));
-    const average = zero();
-    for (const day of week) for (const key of nutrients) average[key] += day.totals[key] / week.length;
-    document.getElementById("weekly-plan-target").textContent =
-      `${goalNames[plan.goal]} · ${plan.preference === "veg" ? "Vegetarian" : "Includes eggs, fish and chicken"} · Daily target ${nutrition(plan.target)}`;
-    document.getElementById("weekly-plan-average").textContent = "Planned daily average " + nutrition(average);
+    paintTotals(plan);
     result.hidden = false;
     showDay();
   }
@@ -294,6 +323,22 @@
   });
 
   dateSelect.addEventListener("change", showDay);
+  dayView.addEventListener("click", event => {
+    const button=event.target.closest("[data-meal]");
+    if (!button || eligibility() || !activePlan) return;
+    const dayIndex=Number(dateSelect.value), mealIndex=Number(button.dataset.meal);
+    const day=week[dayIndex];
+    const swaps=activePlan.swaps ||= {};
+    const daySwaps=swaps[dayIndex] ||= {};
+    const slot=daySwaps[mealIndex] ?? day.slot;
+    daySwaps[mealIndex]=(slot+1)%7;
+    sv(planKey(owner),activePlan);
+    week=buildWeek(foodMap,activePlan.target,activePlan.preference,new Date(activePlan.start),swaps);
+    paintTotals(activePlan);
+    showDay();
+    dayView.querySelector(`[data-meal="${mealIndex}"]`)?.focus();
+    toast(mealNames[mealIndex]+" swapped");
+  });
   notice.addEventListener("click", event => {
     if (event.target.closest("[data-week-signin]")) window.dispatchEvent(new CustomEvent("lp-open", {detail: "in"}));
     if (event.target.closest("[data-trial-start]") && trialState === "ready") syncTrial(true);

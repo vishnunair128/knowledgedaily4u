@@ -975,3 +975,10 @@ body[data-p="index"] #plus-panel-today .home-check-in {
 .food-measure{display:flex;align-items:end;flex-wrap:wrap;gap:8px}
 .food-measure select,.food-reference select{min-height:40px;padding:5px 8px;font:inherit;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 .food-reference{display:grid;gap:4px;max-width:220px;margin-top:10px}
+
+
+.weekly-swap{margin-top:8px;padding:5px 10px}
+.weekly-shopping{margin-top:14px}
+#weekly-shopping-list{padding:0;margin:0;list-style:none}
+#weekly-shopping-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:.9rem}
+#weekly-shopping-list li span:last-child{text-align:right;color:var(--mut)}
