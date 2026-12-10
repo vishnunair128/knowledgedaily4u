@@ -982,3 +982,24 @@ body[data-p="index"] #plus-panel-today .home-check-in {
 #weekly-shopping-list{padding:0;margin:0;list-style:none}
 #weekly-shopping-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:.9rem}
 #weekly-shopping-list li span:last-child{text-align:right;color:var(--mut)}
+
+/* Food log and measurement forms */
+:is(#food-recipes, #saved-meals, #body-measurements) > summary { cursor: pointer; }
+:is(#recipe-form, #saved-meal-form) > label { display: grid; gap: .25rem; margin-block: .7rem; }
+:is(#recipe-ingredients, #saved-meal-form) fieldset { min-inline-size: 0; margin: .7rem 0; }
+:is(#recipe-form, #recipe-list, #saved-meal-form, #body-measurement-form, #custom-food)
+  :is(input:not([type=checkbox]), select) { box-sizing: border-box; max-inline-size: 100%; }
+#recipe-list > div { margin-block: 1rem; }
+#recipe-list > div > details { margin: .4rem 0 1rem; }
+#saved-meal-list > article { margin-block: .7rem; }
+#weekly-shopping-list label { min-width: 0; overflow-wrap: anywhere; }
+#weekly-shopping-list label input { margin-inline-end: .3rem; }
+#body-measurement-list li + li { margin-top: .6rem; }
+
+@media (max-width: 500px) {
+  #custom-food .cust { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #custom-food .cust > :first-child { grid-column: 1 / -1; }
+  #recipe-ingredients .food-quantity { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; }
+  #recipe-ingredients .food-quantity > :first-child { grid-column: 1 / -1; }
+  #recipe-ingredients .food-quantity > button { grid-column: 1 / -1; justify-self: start; }
+}
