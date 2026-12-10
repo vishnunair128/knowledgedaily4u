@@ -259,10 +259,36 @@ function logFoodForm(form,n,k,p,c,f){
     butter.focus();
     return false;
   }
+  const caloriesBefore=tot().k;
   if(!addItem(n,k,p,c,f,form.elements.servings.valueAsNumber,butterGrams))return false;
   form.reset();
   butter.closest("details").open=false;
+  showFoodLogCheck(caloriesBefore);
   return true;
+}
+
+function foodLogCheck(caloriesBefore,caloriesAfter,target){
+  if(!Number.isFinite(target)||target<=0)return null;
+  const entry=caloriesAfter-caloriesBefore;
+  const balance=Math.round(target-caloriesAfter);
+  const largeEntry=entry>=target/2;
+  const justWentOver=Math.round(target-caloriesBefore)>=0&&balance<0;
+  if(!largeEntry&&!justWentOver)return null;
+  return {entry:Math.round(entry),balance};
+}
+
+function showFoodLogCheck(caloriesBefore){
+  const dialog=document.getElementById("food-log-check");
+  const hasPlan=S.onboarding==="complete"||(S.onboarding===undefined&&S.done);
+  if(!dialog||dialog.open||!hasPlan)return;
+  const result=foodLogCheck(caloriesBefore,tot().k,cur.k+(D.burn||0));
+  if(!result)return;
+  $("food-log-check-entry").textContent="You logged about "+result.entry.toLocaleString()+" kcal.";
+  const balance=Math.abs(result.balance).toLocaleString();
+  $("food-log-check-balance").textContent=result.balance<0
+    ?"Today’s log is about "+balance+" kcal above your target."
+    :result.balance>0?"You have about "+balance+" kcal left in today’s target.":"Today’s log is at your estimated target.";
+  dialog.showModal();
 }
 
 document.addEventListener("toggle",event=>{
