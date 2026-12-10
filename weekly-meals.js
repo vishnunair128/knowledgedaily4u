@@ -130,6 +130,7 @@
   const result = document.getElementById("weekly-meal-result");
   const dateSelect = document.getElementById("weekly-meal-date");
   const dayView = document.getElementById("weekly-meal-day");
+  const shoppingList = document.getElementById("weekly-shopping-list");
   const foodMap = new Map(ALL.map(food => [food.n, food]));
   const num = new Intl.NumberFormat(undefined, {maximumFractionDigits: 1});
   const portions = new Intl.NumberFormat(undefined, {maximumFractionDigits: 2});
@@ -241,8 +242,9 @@
     document.getElementById("weekly-plan-target").textContent =
       `${goalNames[plan.goal]} · ${plan.preference === "veg" ? "Vegetarian" : "Includes eggs, fish and chicken"} · Daily target ${nutrition(plan.target)}`;
     document.getElementById("weekly-plan-average").textContent = "Planned daily average " + nutrition(average);
-    document.getElementById("weekly-shopping-list").innerHTML = shoppingItems(week).map(({food, quarters}) =>
-      `<li><span>${esc(food.n)}</span><span>${portions.format(quarters / 4)} × ${esc(fS(food.s))}</span></li>`).join("");
+    shoppingList.innerHTML = shoppingItems(week).map(({food, quarters}) =>
+      `<li><label><input type="checkbox" value="${esc(food.n)}" data-quarters="${quarters}" ${plan.checked?.[food.n] === quarters ? "checked" : ""}> ${esc(food.n)}</label>
+      <span>${portions.format(quarters / 4)} × ${esc(fS(food.s))}</span></li>`).join("");
   }
 
   function nutrition({k, p, c, f}) {
@@ -333,6 +335,15 @@
     const day = week[Number(dateSelect.value)];
     if (!day || eligibility()) return;
     logWeeklyMeals(day.meals, "Full day");
+  });
+
+  shoppingList.addEventListener("change", event => {
+    const checkbox = event.target;
+    if (!activePlan || eligibility() || checkbox.type !== "checkbox") return;
+    const checked = activePlan.checked ||= {};
+    if (checkbox.checked) checked[checkbox.value] = Number(checkbox.dataset.quarters);
+    else delete checked[checkbox.value];
+    sv(planKey(owner), activePlan);
   });
 
   document.getElementById("weekly-copy-shopping").addEventListener("click", async () => {
