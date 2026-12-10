@@ -206,7 +206,7 @@ function timeline(d) {
 
 const tot=()=>D.log.reduce((t,x)=>{t.k+=x.k*x.q;t.p+=x.p*x.q;t.c+=x.c*x.q;t.f+=x.f*x.q;return t},{k:0,p:0,c:0,f:0});
 function renderDay(){
-$("list").innerHTML=D.log.map((x,i)=>`<div class="item"><span>${esc(x.n)}<br><span class="small" style="color:var(--mut)">${Math.round(x.k)} kcal per serving</span></span><span class="qty"><button aria-label="Fewer ${esc(x.n)}" data-a="-" data-i="${i}">−</button><b>${x.q}</b><button aria-label="More ${esc(x.n)}" data-a="+" data-i="${i}">+</button></span><b>${Math.round(x.k*x.q)}</b></div>`).join("");
+$("list").innerHTML=D.log.map((x,i)=>`<div class="item"><span>${esc(x.n)}<br><span class="small" style="color:var(--mut)">${Math.round(x.k)} kcal per serving${x.butterPerServing?" · "+butterFormat.format(x.butterPerServing*x.q)+" g added butter":""}</span></span><span class="qty"><button aria-label="Fewer ${esc(x.n)}" data-a="-" data-i="${i}">−</button><b>${x.q}</b><button aria-label="More ${esc(x.n)}" data-a="+" data-i="${i}">+</button></span><b>${Math.round(x.k*x.q)}</b></div>`).join("");
 $("none").hidden=D.log.length>0;
 const t=tot(),d=cur,exb=D.burn||0,rem=d.k-t.k+exb,fr=Math.min(1,t.k/(d.k+exb));$("bn").textContent=exb?"Exercise added today: "+exb+" kcal.":"These are rough estimates, so many people only eat back about half of what they burn.";renderWk();
 arc("lr",0,fr);$("lr").style.stroke=rem<0?"var(--p)":"var(--brand)";
@@ -220,24 +220,55 @@ $("wn").textContent=D.water+" of 8 glasses"+(D.water>=8?". Well done!":"");
 $("hab").innerHTML=HAB.map((h,i)=>`<label class="${D.hab.includes(i)?"done":""}"><input type="checkbox" data-h="${i}" ${D.hab.includes(i)?"checked":""}>${h}</label>`).join("");
 $("hn").textContent=D.hab.length+" of "+HAB.length+" done today"+(D.hab.length===HAB.length?". Great day!":"");
 save();window.dispatchEvent(new Event("lp-render"))}
-function addItem(n,k,p,c,f,quantity){
-  if(!Number.isFinite(quantity)||quantity<0.01)return false;
-  const entry=D.log.find(x=>x.n===n&&x.k===k&&x.p===p&&x.c===c&&x.f===f);
+// USDA FoodData Central, butter (FDC 173410), per gram.
+const BUTTER_PER_GRAM={k:7.17,p:0.0085,c:0.0006,f:0.8111};
+const butterFormat=new Intl.NumberFormat(undefined,{maximumFractionDigits:2});
+
+function addItem(n,k,p,c,f,quantity,butterGrams=0){
+  if(!Number.isFinite(quantity)||quantity<0.01||!Number.isFinite(butterGrams)||butterGrams<0)return false;
+
+  const butterPerServing=butterGrams/quantity;
+  const name=butterGrams?n+" + butter":n;
+  const calories=k+BUTTER_PER_GRAM.k*butterPerServing;
+  const protein=p+BUTTER_PER_GRAM.p*butterPerServing;
+  const carbs=c+BUTTER_PER_GRAM.c*butterPerServing;
+  const fat=f+BUTTER_PER_GRAM.f*butterPerServing;
+  const entry=D.log.find(x=>x.n===name&&x.k===calories&&x.p===protein&&x.c===carbs&&x.f===fat
+    &&(x.butterPerServing||0)===butterPerServing);
   const total=Number(((entry?.q||0)+quantity).toPrecision(15));
-  if(!Number.isFinite(total)||![k,p,c,f].every(value=>Number.isFinite(value*total))){
-    toast("Enter a smaller serving quantity");
+  if(!Number.isFinite(total)||![calories,protein,carbs,fat].every(value=>Number.isFinite(value*total))){
+    toast("Enter a smaller serving or butter amount");
     return false;
   }
   bumpFav(n,k,p,c,f);
   if(entry)entry.q=total;
-  else D.log.push({n,k,p,c,f,q:quantity});
-  toast("Added "+quantity+" × "+n+", "+Math.round(k*quantity)+" kcal");
+  else D.log.push({n:name,k:calories,p:protein,c:carbs,f:fat,q:quantity,...(butterGrams?{butterPerServing}:{})});
+  toast("Added "+quantity+" × "+name+", "+Math.round(calories*quantity)+" kcal");
   renderDay();
   return true;
 }
 function servingControls(name){
-  return `<label>Servings <input type="number" name="servings" aria-label="Servings of ${esc(name)}" min="0.01" step="any" inputmode="decimal" value="1" required></label><button class="add" type="submit" aria-label="Add ${esc(name)}">Add</button>`;
+  return `<div class="food-quantity"><label>Servings <input type="number" name="servings" aria-label="Servings of ${esc(name)}" min="0.01" step="any" inputmode="decimal" value="1" required></label><button class="add" type="submit" aria-label="Add ${esc(name)}">Add</button>
+    <details class="food-butter"><summary>Added butter?</summary><label>Extra butter for this entry (g) <input type="number" name="butter" disabled aria-label="Extra butter for ${esc(name)} (g)" min="0.01" step="any" inputmode="decimal"></label><small>Count only extra butter beyond what is already in the dish.</small></details></div>`;
 }
+function logFoodForm(form,n,k,p,c,f){
+  const butter=form.elements.butter;
+  const butterGrams=butter.closest("details").open?butter.valueAsNumber:0;
+  if(butter.closest("details").open&&(!Number.isFinite(butterGrams)||butterGrams<0.01)){
+    toast("Enter the extra butter in grams");
+    butter.focus();
+    return false;
+  }
+  if(!addItem(n,k,p,c,f,form.elements.servings.valueAsNumber,butterGrams))return false;
+  form.reset();
+  butter.closest("details").open=false;
+  return true;
+}
+
+document.addEventListener("toggle",event=>{
+  const details=event.target;
+  if(details.matches(".food-butter"))details.querySelector("input").disabled=!details.open;
+},true);
 
 function macroTab(){const m=MAC[tab],g=Math.min(m.max,cur[tab]||0);
 $("tabs").innerHTML=Object.keys(MAC).map(k=>`<button role="tab" class="${k===tab?"on":""}" data-t="${k}" style="${k===tab?"background:"+MAC[k].col:""}">${MAC[k].n}</button>`).join("");
@@ -251,7 +282,7 @@ function findFoods(query,category="all"){
     (category==="all"||food.g===category)&&(!q||(food.n+" "+food.s).toLowerCase().includes(q)));
 }
 function foodList(){const r=findFoods($("fs").value,cat);
-$("flist").innerHTML=r.length?r.map(x=>{const f=x[0];return `<div class="fr"><div><b>${f.n}</b><br><span class="small" style="color:var(--mut)">${fS(f.s)} · protein ${f.p} g · carbs ${f.c} g · fat ${f.f} g</span></div><b>${f.k} kcal</b><form class="food-quantity" data-food="${x[1]}">${servingControls(f.n)}</form></div>`}).join(""):'<p class="small" style="margin:12px 0">No match. Try another word, or add your own food below.</p>'}
+$("flist").innerHTML=r.length?r.map(x=>{const f=x[0];return `<div class="fr"><div><b>${f.n}</b><br><span class="small" style="color:var(--mut)">${fS(f.s)} · protein ${f.p} g · carbs ${f.c} g · fat ${f.f} g</span></div><b>${f.k} kcal</b><form class="food-entry" data-food="${x[1]}">${servingControls(f.n)}</form></div>`}).join(""):'<p class="small" style="margin:12px 0">No match. Try another word, or add your own food below.</p>'}
 $("cats").innerHTML=CATS.map(c=>`<button data-c="${c[0]}" class="${c[0]==="all"?"on":""}">${c[1]}</button>`).join("");
 const categories = $("cats");
 const phoneCategory = document.createElement("label");
@@ -278,7 +309,7 @@ $("fs").addEventListener("input",foodList);
 $("flist").addEventListener("submit",e=>{
   e.preventDefault();
   const form=e.target,f=ALL[Number(form.dataset.food)];
-  if(addItem(f.n+" ("+fS(f.s)+")",f.k,f.p,f.c,f.f,form.elements.servings.valueAsNumber))form.reset();
+  logFoodForm(form,f.n+" ("+fS(f.s)+")",f.k,f.p,f.c,f.f);
 });
 const foodSearch=document.getElementById("fs");
 if(foodSearch)foodSearch.value=(new URLSearchParams(location.search).get("q")||"").slice(0,80).trim();
@@ -312,7 +343,7 @@ $("water").addEventListener("click",e=>{const b=e.target.closest("button");if(!b
 $("hab").addEventListener("change",e=>{const i=+e.target.dataset.h;D.hab=e.target.checked?D.hab.concat(i):D.hab.filter(x=>x!==i);renderDay()});
 $("tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b){tab=b.dataset.t;macroTab()}});
 $("custom-food").addEventListener("submit",e=>{e.preventDefault();const n=$("cn").value.trim(),p=+$("cp").value||0,c=+$("cc").value||0,f=+$("cf").value||0;let k=$("ck").value===""?p*4+c*4+f*9:+$("ck").value;
-if(!n||k<=0){toast("Enter a name and calories or macros");return}if(addItem(n,k,p,c,f,$("custom-servings").valueAsNumber))e.target.reset()});
+if(!n||k<=0){toast("Enter a name and calories or macros");return}logFoodForm(e.target,n,k,p,c,f)});
 $("clr").addEventListener("click",()=>{D.log=[];D.burn=0;D.wk=[];renderDay();toast("Cleared today’s food")});
 $("tg").addEventListener("click",()=>{const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";sv("lp2_t",r.dataset.theme)});
 const th=ld("lp2_t");if(th)document.documentElement.dataset.theme=th;
@@ -645,10 +676,10 @@ $("gsu").onclick=()=>window.dispatchEvent(new CustomEvent("lp-open",{detail:"up"
 else bar.hidden=true;
 const h=main.querySelector("h1");if(h&&slug==="calculator"){if(!h.dataset.o)h.dataset.o=h.textContent;h.textContent=inn?"Your plan, "+(u.displayName||u.name||"there").split(" ")[0]:h.dataset.o}
 const fv=document.getElementById("fav");if(fv&&inn){const F=ld("lp2_fav")||{},ks=Object.keys(F).sort((x,y)=>F[y].n-F[x].n).slice(0,6);
-fv.innerHTML=ks.length?'<div class="small" style="color:var(--mut)">Your usual foods</div>'+ks.map((n,i)=>`<div class="fr"><b>${esc(n)}</b><b>${Math.round(F[n].k)} kcal</b><form class="food-quantity" data-food="${i}">${servingControls(n)}</form></div>`).join(""):"";
+fv.innerHTML=ks.length?'<div class="small" style="color:var(--mut)">Your usual foods</div>'+ks.map((n,i)=>`<div class="fr"><b>${esc(n)}</b><b>${Math.round(F[n].k)} kcal</b><form class="food-entry" data-food="${i}">${servingControls(n)}</form></div>`).join(""):"";
 fv.onsubmit=e=>{
   e.preventDefault();
   const form=e.target,n=ks[Number(form.dataset.food)],x=F[n];
-  addItem(n,x.k,x.p,x.c,x.f,form.elements.servings.valueAsNumber);
+  logFoodForm(form,n,x.k,x.p,x.c,x.f);
 };}}
 window.addEventListener("lp-auth",LPlayer);window.addEventListener("lp-render",LPlayer);LPlayer();

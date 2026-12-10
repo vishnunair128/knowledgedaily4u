@@ -938,11 +938,15 @@ body[data-p="index"] #plus-panel-today .home-check-in {
   border-color: var(--line);
 }
 
-.food-quantity{display:flex;align-items:flex-end;gap:8px}
+.food-quantity{display:grid;grid-template-columns:auto auto;align-items:end;justify-content:start;gap:8px}
 .food-quantity label{display:grid;gap:3px;font-size:.8rem;color:var(--mut)}
 .food-quantity input[type=number]{width:5rem;font-size:1rem}
 .food-quantity .add{margin:0}
+.food-butter{grid-column:1/-1;margin:0;padding:0;border:0;background:transparent;font-size:.8rem}
+.food-butter summary{cursor:pointer;font-weight:500;color:var(--mut)}
+.food-butter label{margin-top:8px}
+.food-butter small{display:block;margin-top:5px;color:var(--mut)}
 @media(max-width:560px){
   [data-p=food] :is(#flist,#fav) .fr{grid-template-columns:minmax(0,1fr) auto;gap:8px}
-  [data-p=food] :is(#flist,#fav) .food-quantity{grid-column:1/-1}
+  [data-p=food] :is(#flist,#fav) .food-entry{grid-column:1/-1}
 }
