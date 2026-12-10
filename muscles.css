@@ -23,14 +23,14 @@
   width: 11px;
   height: 11px;
   border-radius: 50%;
-  background: #262625;
-  border: 2px solid #faf9f6;
-  box-shadow: 0 0 0 1px #3b3a37;
+  background: #262626;
+  border: 2px solid #f9f9f9;
+  box-shadow: 0 0 0 1px #3a3a3a;
 }
 .muscles-map button:hover::before, .muscles-map button[aria-pressed="true"]::before {
-  background: #f9f7f2;
-  border-color: #262625;
-  box-shadow: 0 0 0 4px #faf9f6, 0 0 0 5px #262625;
+  background: #f7f7f7;
+  border-color: #262626;
+  box-shadow: 0 0 0 4px #f9f9f9, 0 0 0 5px #262626;
 }
 .muscles-map button:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
 .muscles-art-credit { margin: 0; color: var(--mut); }
@@ -82,7 +82,7 @@
 
 .exercise-demo { display: grid; gap: 8px; margin-top: 10px; }
 .exercise-demo .menu { justify-self: start; min-height: 44px; }
-.exercise-demo-media iframe { display: block; width: 100%; max-width: 560px; min-height: 200px; aspect-ratio: 16 / 9; border: 0; border-radius: 10px; background: #0d2536; }
+.exercise-demo-media iframe { display: block; width: 100%; max-width: 560px; min-height: 200px; aspect-ratio: 16 / 9; border: 0; border-radius: 10px; background: #212121; }
 .exercise-demo-media a { display: inline-block; margin-top: 6px; }
 .exercise-form { margin: 8px 0 2px; color: var(--mut); font-size: .9rem; }
 .exercise-form strong { color: var(--ink); }

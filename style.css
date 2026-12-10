@@ -1,26 +1,26 @@
 :root{
   color-scheme:light;
-  --bg:#edf6fa;--surf:#fafdff;--ink:#0d2536;--mut:#3d5d70;--line:#adc7d6;
-  --brand:#215f45;--bt:#fff;--p:#337b63;--c:#287484;--f:#466b96;--metric-ink:#fff;
-  --pan:#185373;--pant:#f0f9fd;--panm:#dbedf5;--warn:#623916;--warnbg:#f9e7cc;
-  --wave:#39718c;--calorie-start:#d2eced;--calorie-end:#c1e4f3;
-  --spring:#a0ecaa;--spring-ink:#102b23;
+  --bg:#f3f3f3;--surf:#fff;--ink:#151515;--mut:#515151;--line:#b8b8b8;
+  --brand:#202020;--bt:#fff;--p:#262626;--c:#525252;--f:#707070;--metric-ink:#fff;
+  --pan:#242424;--pant:#fafafa;--panm:#dedede;--warn:#202020;--warnbg:#dadada;
+  --wave:#6b6b6b;--calorie-start:#e8e8e8;--calorie-end:#dcdcdc;
+  --spring:#f2f2f2;--spring-ink:#171717;
   box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)
 }
 :root[data-theme="dark"]{
   color-scheme:dark;
-  --bg:#0d2536;--surf:#15394e;--ink:#f0f9fd;--mut:#b9d9e5;--line:#3f6b80;
-  --brand:#a0ecaa;--bt:#102b23;--p:#a0ecaa;--c:#a9deed;--f:#68d89a;--metric-ink:#102b23;
-  --pan:#185373;--pant:#f0f9fd;--panm:#dbedf5;--warn:#ffe3ac;--warnbg:#423932;
-  --wave:#b9d9e5;--calorie-start:#185373;--calorie-end:#216b90;
+  --bg:#141414;--surf:#232323;--ink:#f7f7f7;--mut:#c0c0c0;--line:#686868;
+  --brand:#f0f0f0;--bt:#191919;--p:#ededed;--c:#c4c4c4;--f:#a3a3a3;--metric-ink:#191919;
+  --pan:#242424;--pant:#fafafa;--panm:#dedede;--warn:#fff;--warnbg:#414141;
+  --wave:#aaa;--calorie-start:#272727;--calorie-end:#393939;
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
     color-scheme:dark;
-    --bg:#0d2536;--surf:#15394e;--ink:#f0f9fd;--mut:#b9d9e5;--line:#3f6b80;
-    --brand:#a0ecaa;--bt:#102b23;--p:#a0ecaa;--c:#a9deed;--f:#68d89a;--metric-ink:#102b23;
-    --pan:#185373;--pant:#f0f9fd;--panm:#dbedf5;--warn:#ffe3ac;--warnbg:#423932;
-    --wave:#b9d9e5;--calorie-start:#185373;--calorie-end:#216b90;
+    --bg:#141414;--surf:#232323;--ink:#f7f7f7;--mut:#c0c0c0;--line:#686868;
+    --brand:#f0f0f0;--bt:#191919;--p:#ededed;--c:#c4c4c4;--f:#a3a3a3;--metric-ink:#191919;
+    --pan:#242424;--pant:#fafafa;--panm:#dedede;--warn:#fff;--warnbg:#414141;
+    --wave:#aaa;--calorie-start:#272727;--calorie-end:#393939;
   }
 }
 html{height:100%;background:var(--bg);scroll-behavior:smooth;scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -207,10 +207,10 @@ body.setup-active .wrap>nav,body.setup-active footer,.setup-active #setup-title,
   padding:clamp(22px,5vw,62px) max(24px,calc((100vw - var(--setup-column))/2));
   transition:background-color .24s ease,color .24s ease
 }
-.setup-card[data-tone="paper"]{--surface:#edf6fa;--text:#0d2536;--secondary:#3d5d70;--edge:#7c9eb2;--button:#215f45;--button-text:#fff;--choice:#fafdff;color-scheme:light}
-.setup-card[data-tone="silver"]{--surface:#d7eaf4;--text:#0d2536;--secondary:#334d60;--edge:#7295a9;--button:#215f45;--button-text:#fff;--choice:#edf6fa;color-scheme:light}
-.setup-card[data-tone="graphite"]{--surface:#1b4763;--text:#f0f9fd;--secondary:#dbedf5;--edge:#90b4c6;--button:#a0ecaa;--button-text:#102b23;--choice:#235773;color-scheme:dark}
-.setup-card[data-tone="ink"]{--surface:#0d2536;--text:#f0f9fd;--secondary:#b9d9e5;--edge:#7295a9;--button:#a0ecaa;--button-text:#102b23;--choice:#15394e;color-scheme:dark}
+.setup-card[data-tone="paper"]{--surface:#fafafa;--text:#161616;--secondary:#535353;--edge:#8a8a8a;--button:#202020;--button-text:#fff;--choice:#fff;color-scheme:light}
+.setup-card[data-tone="silver"]{--surface:#e6e6e6;--text:#161616;--secondary:#4d4d4d;--edge:#797979;--button:#202020;--button-text:#fff;--choice:#f5f5f5;color-scheme:light}
+.setup-card[data-tone="graphite"]{--surface:#353535;--text:#fafafa;--secondary:#dedede;--edge:#9a9a9a;--button:#f2f2f2;--button-text:#171717;--choice:#424242;color-scheme:dark}
+.setup-card[data-tone="ink"]{--surface:#191919;--text:#fafafa;--secondary:#c4c4c4;--edge:#7e7e7e;--button:#f2f2f2;--button-text:#171717;--choice:#292929;color-scheme:dark}
 .setup-waves{
   position:absolute;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none;color:var(--text);
   mask-image:linear-gradient(to right,#000 0%,#000a 23%,#0004 50%,#000a 77%,#000 100%)
@@ -300,9 +300,10 @@ nav a.logo{
   position:relative;display:block;flex:0 0 auto;
   width:72px;height:55px;
   overflow:hidden;border-radius:9px;
-  background:#f7f1e8
+  background:#f2f2f2
 }
 nav a.logo img{
+  filter:grayscale(1);
   position:absolute;top:50%;left:50%;width:130%;height:auto;
   max-width:none;transform:translate(-50%,-55%)
 }
@@ -395,6 +396,7 @@ body[data-p="index"] .hero1:has(.home-cover){width:100%;max-width:none;padding:0
   color:#fff;background:var(--pan)
 }
 .home-cover-photo{
+  filter:grayscale(1);
   position:absolute;inset:0;z-index:-2;display:block;
   width:100%;height:100%;object-fit:cover;object-position:center 46%
 }
@@ -409,7 +411,7 @@ body[data-p="index"] .hero1 .home-copy h1{
 }
 body[data-p="index"] .home-copy .lead{max-width:52ch;color:#f1f1f1;margin:0 auto 19px;text-wrap:balance}
 .home-cover .home-cover-action{background:var(--spring);color:var(--spring-ink);font-weight:700}
-.home-cover .home-cover-action:hover{background:#c6f6cd}
+.home-cover .home-cover-action:hover{background:#e9e9e9}
 .home-cover a:focus-visible{outline-color:#fff}
 .home-tools{padding:0;width:calc(100% - 2 * var(--home-gutter));max-width:800px;margin-inline:auto}
 .hero1 + .home-tools{margin-top:clamp(26px,5vw,62px)}
@@ -504,7 +506,7 @@ body[data-p="index"] .wrap > .home-footer{
 body[data-p="performance"] #pcards{gap:12px}
 .dash-layout,.dash-summary{gap:14px}
 .dash-main,.band{border-color:var(--pan)}
-.dash-main{background:linear-gradient(140deg,#185373,#0d2536)}
+.dash-main{background:linear-gradient(140deg,#494949,#212121)}
 .dash-week i{border-radius:10px}
 body[data-p="plus"] #plus .pg .card{border-top:3px solid var(--brand)}
 body[data-p="plus"] #plus .cmp{border-collapse:separate;border-spacing:0}
@@ -1003,3 +1005,5 @@ body[data-p="index"] #plus-panel-today .home-check-in {
   #recipe-ingredients .food-quantity > :first-child { grid-column: 1 / -1; }
   #recipe-ingredients .food-quantity > button { grid-column: 1 / -1; justify-self: start; }
 }
+
+.navr .chip img { filter: grayscale(1); }
