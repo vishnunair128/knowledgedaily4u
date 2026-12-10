@@ -937,3 +937,12 @@ body[data-p="index"] #plus-panel-today .home-check-in {
   color: var(--brand);
   border-color: var(--line);
 }
+
+.food-quantity{display:flex;align-items:flex-end;gap:8px}
+.food-quantity label{display:grid;gap:3px;font-size:.8rem;color:var(--mut)}
+.food-quantity input[type=number]{width:5rem;font-size:1rem}
+.food-quantity .add{margin:0}
+@media(max-width:560px){
+  [data-p=food] :is(#flist,#fav) .fr{grid-template-columns:minmax(0,1fr) auto;gap:8px}
+  [data-p=food] :is(#flist,#fav) .food-quantity{grid-column:1/-1}
+}
