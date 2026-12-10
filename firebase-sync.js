@@ -1,3 +1,4 @@
+import {recordCampaignSignup,resumeCampaignSignup} from "./signup-attribution.js?v=facebook-1";
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import{getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged,getAdditionalUserInfo,deleteUser}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import{getFirestore,collection,doc,getDoc,getDocs,setDoc,deleteField,getDocFromServer,runTransaction,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
@@ -228,6 +229,8 @@ async function go(m) {
     const account = credential.user;
     user = account;
     if (m === "up" && isNew) {
+      await recordCampaignSignup(account);
+      if (user !== account) return;
       try {
         await setDoc(doc(db, "users", account.uid, "data", "profile"), {
           name:account.displayName || "", email:account.email || "",
@@ -262,6 +265,7 @@ async function go(m) {
 onAuthStateChanged(auth, account => {
   user = account;
   if (mode) return;
+  void resumeCampaignSignup(account);
   if (!account) {
     try { localStorage.removeItem("lp_prof"); } catch {}
     sessionStorage.removeItem("lp_pulled");
