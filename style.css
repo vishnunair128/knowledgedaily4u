@@ -950,3 +950,9 @@ body[data-p="index"] #plus-panel-today .home-check-in {
   [data-p=food] :is(#flist,#fav) .fr{grid-template-columns:minmax(0,1fr) auto;gap:8px}
   [data-p=food] :is(#flist,#fav) .food-entry{grid-column:1/-1}
 }
+
+
+.food-check-macros{width:100%;border-collapse:collapse;font-size:.85rem;margin:12px 0}
+.food-check-macros :is(th,td){padding:6px 3px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+.food-check-macros th:first-child{text-align:left;padding-left:0}
+.food-item-macros{display:flex;flex-wrap:wrap;gap:0 8px;font-size:.8rem;color:var(--mut)}

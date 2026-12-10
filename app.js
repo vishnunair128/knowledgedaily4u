@@ -204,9 +204,11 @@ function timeline(d) {
     fK(S.wt + (gaining ? weightChange : -weightChange) * fraction) + "</span>").join("");
 }
 
+const foodGrams=new Intl.NumberFormat(undefined,{maximumFractionDigits:1});
+const foodMacros=[["Protein","p"],["Carbs","c"],["Fat","f"]];
 const tot=()=>D.log.reduce((t,x)=>{t.k+=x.k*x.q;t.p+=x.p*x.q;t.c+=x.c*x.q;t.f+=x.f*x.q;return t},{k:0,p:0,c:0,f:0});
 function renderDay(){
-$("list").innerHTML=D.log.map((x,i)=>`<div class="item"><span>${esc(x.n)}<br><span class="small" style="color:var(--mut)">${Math.round(x.k)} kcal per serving${x.butterPerServing?" · "+butterFormat.format(x.butterPerServing*x.q)+" g added butter":""}</span></span><span class="qty"><button aria-label="Fewer ${esc(x.n)}" data-a="-" data-i="${i}">−</button><b>${x.q}</b><button aria-label="More ${esc(x.n)}" data-a="+" data-i="${i}">+</button></span><b>${Math.round(x.k*x.q)}</b></div>`).join("");
+$("list").innerHTML=D.log.map((x,i)=>`<div class="item"><span>${esc(x.n)}<br><span class="small" style="color:var(--mut)">${Math.round(x.k)} kcal per serving${x.butterPerServing?" · "+butterFormat.format(x.butterPerServing*x.q)+" g added butter":""}</span><span class="food-item-macros">${foodMacros.map(([label,key])=>`<span>${label} ${foodGrams.format(x[key]*x.q)} g</span>`).join("")}</span></span><span class="qty"><button aria-label="Fewer ${esc(x.n)}" data-a="-" data-i="${i}">−</button><b>${x.q}</b><button aria-label="More ${esc(x.n)}" data-a="+" data-i="${i}">+</button></span><b>${Math.round(x.k*x.q)}</b></div>`).join("");
 $("none").hidden=D.log.length>0;
 const t=tot(),d=cur,exb=D.burn||0,rem=d.k-t.k+exb,fr=Math.min(1,t.k/(d.k+exb));$("bn").textContent=exb?"Exercise added today: "+exb+" kcal.":"These are rough estimates, so many people only eat back about half of what they burn.";renderWk();
 arc("lr",0,fr);$("lr").style.stroke=rem<0?"var(--p)":"var(--brand)";
@@ -259,11 +261,11 @@ function logFoodForm(form,n,k,p,c,f){
     butter.focus();
     return false;
   }
-  const caloriesBefore=tot().k;
+  const before=tot();
   if(!addItem(n,k,p,c,f,form.elements.servings.valueAsNumber,butterGrams))return false;
   form.reset();
   butter.closest("details").open=false;
-  showFoodLogCheck(caloriesBefore);
+  showFoodLogCheck(before);
   return true;
 }
 
@@ -277,17 +279,22 @@ function foodLogCheck(caloriesBefore,caloriesAfter,target){
   return {entry:Math.round(entry),balance};
 }
 
-function showFoodLogCheck(caloriesBefore){
+function showFoodLogCheck(before){
   const dialog=document.getElementById("food-log-check");
   const hasPlan=S.onboarding==="complete"||(S.onboarding===undefined&&S.done);
   if(!dialog||dialog.open||!hasPlan)return;
-  const result=foodLogCheck(caloriesBefore,tot().k,cur.k+(D.burn||0));
+  const after=tot();
+  const result=foodLogCheck(before.k,after.k,cur.k+(D.burn||0));
   if(!result)return;
   $("food-log-check-entry").textContent="You logged about "+result.entry.toLocaleString()+" kcal.";
   const balance=Math.abs(result.balance).toLocaleString();
   $("food-log-check-balance").textContent=result.balance<0
     ?"Today’s log is about "+balance+" kcal above your target."
     :result.balance>0?"You have about "+balance+" kcal left in today’s target.":"Today’s log is at your estimated target.";
+  $("food-log-check-macros").innerHTML=foodMacros.map(([label,key])=>{
+    const added=foodGrams.format(Math.max(0,after[key]-before[key]));
+    return `<tr><th scope="row">${label}</th><td>${added} g</td><td>${foodGrams.format(after[key])} g</td><td>${foodGrams.format(cur[key])} g</td></tr>`;
+  }).join("");
   dialog.showModal();
 }
 
