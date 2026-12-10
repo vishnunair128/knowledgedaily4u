@@ -661,6 +661,7 @@ let authReady=!!window.__lpUser;
 const tabs=plusHome?[...plusHome.querySelectorAll('[role="tab"]')]:[];
 const trackingView=document.getElementById("home-tracking-view");
 let dashboardUid=null;
+let lastDashboard="";
 function selectTab(next){
   if(trackingView)trackingView.value=next.id;
   tabs.forEach(tab=>{
@@ -701,63 +702,93 @@ function draw(){
     selectTab(tabs[0]);
     renderPlan();
     renderWk();
-    hero.innerHTML='<h1>Your Plus dashboard</h1>';
   }
   hero.classList.toggle("plus-dashboard",paid);
-  if(paid||pending)return;
-  if(!user){hero.innerHTML=welcome;return}
-
-  const stats=LPstats(7);
-  const history=ld("lp2_h")||{};
-  const name=esc((user.displayName||"there").split(" ")[0]);
-  const complete=S.onboarding==="complete";
-  const skipped=S.onboarding==="skipped";
-  const loggedToday=tot().k>0;
-  const weekday=new Intl.DateTimeFormat(undefined,{weekday:"short"});
-  const week=LPdays(7).map(day=>{
-    const label=weekday.format(new Date(day+"T12:00:00"));
-    const logged=history[day]?.k>0;
-    return `<li class="${logged?"logged":""}" aria-label="${esc(label)}: ${logged?"food logged":"no food logged"}"><span aria-hidden="true">${esc(label)}</span><i aria-hidden="true">${logged?"✓":"–"}</i></li>`;
-  }).join("");
-  const weekCard=`<div class="card"><h2>The last 7 days</h2>
-    <strong class="dash-stat">${stats.logged}/7</strong><p>Days with food logged</p>
-    <ol class="dash-week" aria-label="Food logging over the last seven days">${week}</ol></div>`;
-
-  let title, description, action, side, summary="", primaryLink;
-  if(!stats.logged){
-    title="Start with one meal";
-    description="Log a meal to start tracking your day.";
-    action='<a class="add" href="food.html">Log your first meal</a>';
-    primaryLink="food.html";
-    side=complete
-      ? `<div class="card"><h2>Your starting estimate</h2><strong class="dash-stat">${cur.k.toLocaleString()}</strong><p>kcal per day</p><a class="text-link" href="calculator.html">View calories and macros →</a></div>`
-      : `<div class="card"><h2>${skipped?"Explore your tools":"Set up your plan"}</h2><p>${skipped?"Follow a guide for food logging, movement or daily check-ins.":"Add your measurements, activity and goals to see your starting estimate."}</p><a class="text-link" href="${skipped?"guide.html":"setup.html"}">${skipped?"Open how-to guides":"Continue setup"} →</a></div>`;
-  }else if(stats.logged<5){
-    title="Build your routine";
-    description=`You logged food on ${stats.logged} of the last 7 days. ${loggedToday?"Today’s entry is in.":"Log a meal today to add to your week."}`;
-    primaryLink=loggedToday?"progress.html":"food.html";
-    action=`<a class="add" href="${primaryLink}">${loggedToday?"Log water and habits":"Log a meal today"}</a>`;
-    side=weekCard;
-  }else{
-    title="Review your week";
-    description=`You logged food on ${stats.logged} of the last 7 days. Open your charts to see how those days compare.`;
-    primaryLink="performance.html";
-    action='<a class="add" href="performance.html">See my performance</a>';
-    side=weekCard;
-    summary=`<div class="dash-summary">
-      <div class="card"><strong>${stats.streak} ${stats.streak===1?"day":"days"}</strong><span>Current food log streak</span></div>
-      <div class="card"><strong>${stats.avg.toLocaleString()} kcal</strong><span>Average on logged days</span></div>
-      <div class="card"><strong>${stats.wk}</strong><span>Workouts logged this week</span></div></div>`;
+  if(pending)return;
+  if(!user){
+    if(lastDashboard){hero.innerHTML=welcome;lastDashboard="";}
+    return;
   }
-  hero.innerHTML=`<h1>Welcome, ${name}.</h1><div class="dash-layout">
-    <div class="card dash-main"><h2>${title}</h2><p>${description}</p>${action}</div>${side}</div>${summary}
-    <nav class="dash-actions" aria-label="Dashboard shortcuts">
-    ${primaryLink==="food.html"?"":'<a href="food.html">Food log</a>'}
-    ${primaryLink==="performance.html"?"":'<a href="performance.html">Performance</a>'}
-    <a href="account.html">My account</a><button type="button" class="menu" data-ci>Daily check-in</button>
-    <button type="button" class="menu dash-ask">Ask for help</button></nav>`;
-  hero.querySelector(".dash-ask").onclick=()=>window.LPchatOpen?.();
+
+  const totals=tot();
+  const history=ld("lp2_h")||{};
+  const number=new Intl.NumberFormat(undefined,{maximumFractionDigits:1});
+  const weekday=new Intl.DateTimeFormat(undefined,{weekday:"short"});
+  const dateLabel=new Intl.DateTimeFormat(undefined,{weekday:"long",month:"short",day:"numeric"}).format(new Date());
+  const name=(user.displayName||"").trim().split(/\s+/)[0];
+  const complete=S.onboarding==="complete"||(S.onboarding===undefined&&S.done);
+  const hasTarget=complete&&Number.isFinite(cur.k)&&cur.k>0;
+  const logged=D.log.length>0;
+  const days=LPdays(7).map((day,index)=>{
+    const label=weekday.format(new Date(day+"T12:00:00"));
+    const tracked=index===6?logged:history[day]?.k>0;
+    return {label,tracked};
+  });
+  const loggedDays=days.filter(day=>day.tracked).length;
+  const week=days.map(({label,tracked},index)=>
+    `<li class="${tracked?"logged":""}" ${index===6?'aria-current="date"':""} aria-label="${esc(label)}, ${tracked?"food logged":"no food logged"}"><span aria-hidden="true">${esc(label)}</span><i aria-hidden="true">${tracked?"✓":"–"}</i></li>`).join("");
+  const progress=hasTarget?Math.min(100,Math.max(0,totals.k/cur.k*100)):0;
+  const macros=foodMacros.map(([label,key])=>{
+    const target=hasTarget?cur[key]:null;
+    const percent=Number.isFinite(target)&&target>0?Math.min(100,Math.max(0,totals[key]/target*100)):0;
+    return `<div class="dashboard-macro"><dt>${label}</dt><dd><strong>${number.format(totals[key])} g</strong>${Number.isFinite(target)?`<span> / ${number.format(target)} g</span>`:""}</dd>
+    <span class="dashboard-meter" aria-hidden="true"><span style="width:${percent}%;background:var(--${key})"></span></span></div>`;
+  }).join("");
+  const foodAction=paid?'<button type="button" class="add" data-dashboard-tab="today" data-dashboard-focus="food">Log food</button>':'<a class="add" href="food.html">Log food</a>';
+  const shortcut=(label,url,tab,focus="")=>paid&&tab
+    ? `<button type="button" data-dashboard-tab="${tab}" data-dashboard-focus="${focus}">${label}<span aria-hidden="true">↗</span></button>`
+    : `<a href="${url}">${label}<span aria-hidden="true">↗</span></a>`;
+  const dashboard=`<div class="dashboard-heading">
+    <div><p class="dashboard-date">${esc(dateLabel)}</p><h1>${name?`Welcome, ${esc(name)}`:"Your dashboard"}</h1></div>
+    <button type="button" class="menu dashboard-check-in" data-ci>Daily check-in</button>
+  </div>
+  <div class="dashboard-grid">
+    <section class="dashboard-panel dashboard-today" aria-labelledby="dashboard-nutrition">
+      <div class="dashboard-panel-heading"><h2 id="dashboard-nutrition">Today’s nutrition</h2>
+        ${hasTarget?'<a href="setup.html">Edit plan</a>':S.onboarding==="skipped"?'':'<a href="setup.html">Finish setup</a>'}
+      </div>
+      <div class="dashboard-calories">
+        <div class="dashboard-ring" style="--progress:${progress}%" aria-hidden="true"></div>
+        <div><strong>${Math.round(totals.k).toLocaleString()}</strong><p>kcal logged${hasTarget?` of ${cur.k.toLocaleString()} kcal target`:""}</p></div>
+      </div>
+      <dl class="dashboard-macros">${macros}</dl>
+      <div class="dashboard-primary">${foodAction}<a href="food.html?view=history">Food history</a></div>
+    </section>
+    <nav class="dashboard-shortcuts" aria-label="Dashboard shortcuts">
+    ${shortcut("Meal plans","meals.html","meals")}
+    ${shortcut("Workouts","move.html","move")}
+    ${shortcut("Steps","progress.html#steps","progress","steps")}
+    ${shortcut("Weight and measurements","progress.html#body-measurements","")}
+    </nav>
+    <section class="dashboard-panel dashboard-week" aria-labelledby="dashboard-week-heading">
+      <div class="dashboard-panel-heading"><h2 id="dashboard-week-heading">Last 7 days</h2><a href="performance.html">View progress</a></div>
+      <p><strong>${loggedDays} of 7</strong> days with food logged</p>
+      <ol class="dash-week" aria-label="Food logging over the last seven days">${week}</ol>
+      <dl class="dashboard-tallies"><div><dt>Water today</dt><dd>${number.format(D.water||0)}<span> / 8 glasses</span></dd></div>
+        <div><dt>Workouts today</dt><dd>${(D.wk||[]).length}</dd></div></dl>
+    </section>
+  </div>`;
+  if(dashboard!==lastDashboard){
+    hero.innerHTML=dashboard;
+    lastDashboard=dashboard;
+  }
 }
+
+hero.addEventListener("click",event=>{
+  const button=event.target.closest("[data-dashboard-tab]");
+  if(!button||plusHome.hidden)return;
+  const tab=document.getElementById("plus-tab-"+button.dataset.dashboardTab);
+  if(!tab)return;
+  selectTab(tab);
+  const panel=document.getElementById(tab.getAttribute("aria-controls"));
+  if(button.dataset.dashboardFocus==="food"){
+    plusHome.querySelector(".home-add-food").open=true;
+    document.getElementById("fs").focus();
+  }else if(button.dataset.dashboardFocus==="steps"){
+    panel.querySelector("#manual-step-form input")?.focus();
+  }else panel.focus();
+});
+
 window.addEventListener("lp-auth",()=>{authReady=true;gate();draw()});
 if(homeLoading&&ld("lp_prof")){
   setTimeout(()=>{

@@ -23,7 +23,10 @@ document.querySelectorAll("[data-tabs]").forEach(c=>{const tabs=[...c.querySelec
 const bar=document.createElement("div");bar.className="tabbar seg";bar.setAttribute("role","tablist");
 const sel=i=>{tabs.forEach((t,j)=>t.hidden=j!==i);[...bar.children].forEach((b,j)=>{b.classList.toggle("on",j===i);b.setAttribute("aria-selected",String(j===i))})};
 tabs.forEach((t,i)=>{const b=document.createElement("button");b.textContent=t.dataset.tab;b.setAttribute("role","tab");b.onclick=()=>sel(i);bar.appendChild(b)});
-c.before(bar);sel(+c.dataset.start||0)});
+c.before(bar);
+const requested=document.body.dataset.p==="food"?new URLSearchParams(location.search).get("view"):null;
+const requestedTab=tabs.findIndex(tab=>tab.dataset.tab.toLowerCase()===requested);
+sel(requestedTab>=0?requestedTab:+c.dataset.start||0)});
 /* calculator steps */
 const wc=document.getElementById("wizcard");
 if(wc){const steps=[...document.querySelectorAll("[data-step]")],dots=document.getElementById("stepdots");let i=0;

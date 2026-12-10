@@ -106,6 +106,7 @@
     }
     submit(day.value, measurement.value, centimeters);
   });
+  if (location.hash === "#body-measurements") panel.open = true;
   panel.addEventListener("toggle", refresh);
   window.addEventListener("lp-auth", refresh);
   refresh();
