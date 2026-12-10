@@ -2,7 +2,7 @@ html[data-shell="app"] {
   --app-gutter: clamp(14px, 4.5vw, 26px);
 }
 
-html[data-shell="app"] body:has(.app-navigation) {
+html[data-shell="app"] body:has(.app-navigation:not([hidden])) {
   padding-bottom: 72px;
 }
 
@@ -170,3 +170,6 @@ html[data-shell="app"] body[data-p="index"] .hero1 {
   }
   html[data-shell="app"] .wrap > nav .navr { gap: 5px; }
 }
+
+.app-today-tools { display: flex; align-items: center; gap: 8px; }
+.app-website-switch { min-height: 44px; display: inline-flex; align-items: center; padding: 4px; color: var(--ink); font-size: .79rem; font-weight: 700; text-underline-offset: 3px; }

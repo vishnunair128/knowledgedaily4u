@@ -1,49 +1,91 @@
 const appShell = (() => {
-  const requested = new URLSearchParams(location.search).get("app") === "1";
-  let shortcut = requested;
+  const url = new URL(location.href);
+  const installed = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+  const wideBrowser = matchMedia("(min-width: 1000px)");
+  const websiteRequested = url.searchParams.get("site") === "1";
+  const appRequested = url.searchParams.get("app") === "1";
+  const storageKey = "lp_app_shell";
+  let shortcut = !websiteRequested && appRequested;
   try {
-    if (requested) sessionStorage.setItem("lp_app_shell", "1");
-    shortcut ||= sessionStorage.getItem("lp_app_shell") === "1";
+    shortcut ||= !websiteRequested && sessionStorage.getItem(storageKey) === "1";
+    if (shortcut) sessionStorage.setItem(storageKey, "1");
   } catch {}
-  const installed = navigator.standalone === true ||
-    matchMedia("(display-mode: standalone)").matches ||
-    matchMedia("(display-mode: fullscreen)").matches;
-  if (!installed && !shortcut) return false;
-  document.documentElement.dataset.shell = "app";
-  const sheet = document.createElement("link");
-  sheet.rel = "stylesheet";
-  sheet.href = "app-shell.css?v=1";
-  document.head.append(sheet);
-  const page = document.body.dataset.p || "";
-  if (page === "setup" || document.querySelector(".app-tabs")) return true;
-  const bar = document.createElement("nav");
-  bar.className = "app-navigation";
-  bar.setAttribute("aria-label", "App navigation");
-  const sections = [
-    {label: "Today", page: "index", href: "index.html"},
-    {label: "Food", page: "food", href: "food.html"},
-    {label: "Move", page: "move", href: "move.html"},
-    {label: "Progress", page: "progress", href: "progress.html"},
-  ];
-  for (const section of sections) {
-    const link = document.createElement("a");
-    link.href = section.href;
-    link.textContent = section.label;
-    if (page === section.page || (section.page === "progress" && page === "performance")) {
-      link.setAttribute("aria-current", "page");
+
+  let bar, legal;
+  const state = {
+    active: false,
+    websiteLink: !installed ? '<a class="app-website-switch" href="index.html?site=1">Website</a>' : "",
+  };
+
+  function clearShortcut() {
+    shortcut = false;
+    try { sessionStorage.removeItem(storageKey); } catch {}
+    if (url.searchParams.has("app") || url.searchParams.has("site")) {
+      url.searchParams.delete("app");
+      url.searchParams.delete("site");
+      history.replaceState(history.state, "", url);
     }
-    bar.append(link);
   }
-  document.body.append(bar);
-  const menu = document.querySelector(".mg");
-  if (menu) {
-    const legal = document.createElement("div");
-    legal.innerHTML = '<h3>Policies</h3><a href="privacy-policy.html">Privacy policy</a>' +
-      '<a href="terms-and-conditions.html">Terms and conditions</a>' +
-      '<a href="cancellation-and-refund.html">Cancellation and refunds</a>';
-    menu.append(legal);
+
+  function addNavigation() {
+    const sheet = document.createElement("link");
+    sheet.rel = "stylesheet";
+    sheet.href = "app-shell.css?v=website-switch";
+    document.head.append(sheet);
+
+    const page = document.body.dataset.p || "";
+    if (page === "setup" || document.querySelector(".app-tabs")) return;
+    bar = document.createElement("nav");
+    bar.className = "app-navigation";
+    bar.setAttribute("aria-label", "App navigation");
+    const sections = [
+      {label: "Today", page: "index", href: "index.html"},
+      {label: "Food", page: "food", href: "food.html"},
+      {label: "Move", page: "move", href: "move.html"},
+      {label: "Progress", page: "progress", href: "progress.html"},
+    ];
+    for (const section of sections) {
+      const link = document.createElement("a");
+      link.href = section.href;
+      link.textContent = section.label;
+      if (page === section.page || (section.page === "progress" && page === "performance")) {
+        link.setAttribute("aria-current", "page");
+      }
+      bar.append(link);
+    }
+    document.body.append(bar);
+    const menu = document.querySelector(".mg");
+    if (menu) {
+      legal = document.createElement("div");
+      legal.innerHTML = '<h3>Policies</h3>' + state.websiteLink +
+        '<a href="privacy-policy.html">Privacy policy</a>' +
+        '<a href="terms-and-conditions.html">Terms and conditions</a>' +
+        '<a href="cancellation-and-refund.html">Cancellation and refunds</a>';
+      menu.append(legal);
+    }
   }
-  return true;
+
+  let initialized = false;
+  function update() {
+    if (websiteRequested || (!installed && wideBrowser.matches)) clearShortcut();
+    const active = !websiteRequested && (installed || shortcut);
+    if (active !== state.active) {
+      state.active = active;
+      if (active) {
+        document.documentElement.dataset.shell = "app";
+        if (!initialized) {
+          initialized = true;
+          addNavigation();
+        }
+      } else delete document.documentElement.dataset.shell;
+      if (bar) bar.hidden = !active;
+      if (legal) legal.hidden = !active;
+      window.dispatchEvent(new Event("lp-shell-changed"));
+    }
+  }
+  update();
+  if (!installed && shortcut) wideBrowser.addEventListener("change", update);
+  return state;
 })();
 
 const $=i=>document.getElementById(i)||Object.assign(document.createElement("div"),{value:""}),C=2*Math.PI*74;
@@ -739,8 +781,8 @@ function draw(){
   hero.hidden=pending;
   if(homeLoading)homeLoading.hidden=!pending;
   hero.classList.toggle("signed-in-dashboard",!!user);
-  $("bandsec").hidden=pending||!!user||appShell;
-  for(const section of tools)section.hidden=pending||!!user||appShell;
+  $("bandsec").hidden=pending||!!user||appShell.active;
+  for(const section of tools)section.hidden=pending||!!user||appShell.active;
   const paid=!!plusHome&&!!user&&plan?.uid===user.uid&&plan.exp>Date.now();
   if(plusHome)plusHome.hidden=!paid;
   if(!paid){
@@ -754,13 +796,14 @@ function draw(){
   hero.classList.toggle("plus-dashboard",paid);
   if(pending)return;
   if(!user){
-    const guest=appShell?`<div class="app-start">
+    const guest=appShell.active?`<div class="app-start">
       <h1>Your day starts here</h1>
       <p>Track meals, movement and progress.</p>
       <button type="button" class="add" id="app-start-signin">Sign in</button>
       <button type="button" class="menu" id="app-start-signup">Create an account</button>
+      ${appShell.websiteLink}
     </div>`:welcome;
-    if(!hero.querySelector(appShell?".app-start":".home-cover")||lastDashboard){
+    if(!hero.querySelector(appShell.active?".app-start":".home-cover")||lastDashboard){
       hero.innerHTML=guest;
       lastDashboard="";
       hero.querySelector("#app-start-signin")?.addEventListener("click",()=>window.dispatchEvent(new CustomEvent("lp-open",{detail:"in"})));
@@ -797,9 +840,9 @@ function draw(){
   const shortcut=(label,url,tab,focus="")=>paid&&tab
     ? `<button type="button" data-dashboard-tab="${tab}" data-dashboard-focus="${focus}">${label}<span aria-hidden="true">↗</span></button>`
     : `<a href="${url}">${label}<span aria-hidden="true">↗</span></a>`;
-  if(appShell){
+  if(appShell.active){
     const today=`<div class="app-today-header"><div><p class="dashboard-date">${esc(dateLabel)}</p><h1>Today</h1></div>
-      <button type="button" class="menu" data-ci>Check in</button></div>
+      <div class="app-today-tools">${appShell.websiteLink}<button type="button" class="menu" data-ci>Check in</button></div></div>
     <section class="app-today-nutrition" aria-labelledby="app-nutrition-title">
       <div class="app-today-balance"><div><h2 id="app-nutrition-title">Calories logged</h2>
         <strong>${Math.round(totals.k).toLocaleString()}</strong> <span>kcal</span>
@@ -893,6 +936,7 @@ if(homeLoading&&ld("lp_prof")){
   },5000);
 }
 window.addEventListener("lp-render",draw);
+window.addEventListener("lp-shell-changed",draw);
 draw();
 })();
 
