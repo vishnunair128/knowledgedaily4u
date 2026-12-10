@@ -206,9 +206,25 @@ function timeline(d) {
 
 const foodGrams=new Intl.NumberFormat(undefined,{maximumFractionDigits:1});
 const foodMacros=[["Protein","p"],["Carbs","c"],["Fat","f"]];
+const portionNumber=new Intl.NumberFormat(undefined,{maximumFractionDigits:2});
+function servingMeasure(description){
+  const match=description.match(/(?:^|\s|\()(\d+(?:\.\d+)?)\s*(g|ml)\b/i);
+  return match&&Number(match[1])>0?{amount:Number(match[1]),unit:match[2].toLowerCase()}:null;
+}
+function toServings(amount,unit,measure){
+  if(!Number.isFinite(amount)||amount<0.01)return NaN;
+  if(unit==="servings")return amount;
+  return measure?.unit===unit?amount/measure.amount:NaN;
+}
+function favoriteMeasure(name,item){
+  const stored=item.measure;
+  if(Number.isFinite(stored?.amount)&&stored.amount>0&&["g","ml"].includes(stored.unit))return stored;
+  return servingMeasure(ALL.find(food=>food.n+" ("+fS(food.s)+")"===name)?.s||"");
+}
+
 const tot=()=>D.log.reduce((t,x)=>{t.k+=x.k*x.q;t.p+=x.p*x.q;t.c+=x.c*x.q;t.f+=x.f*x.q;return t},{k:0,p:0,c:0,f:0});
 function renderDay(){
-$("list").innerHTML=D.log.map((x,i)=>`<div class="item"><span>${esc(x.n)}<br><span class="small" style="color:var(--mut)">${Math.round(x.k)} kcal per serving${x.butterPerServing?" · "+butterFormat.format(x.butterPerServing*x.q)+" g added butter":""}</span><span class="food-item-macros">${foodMacros.map(([label,key])=>`<span>${label} ${foodGrams.format(x[key]*x.q)} g</span>`).join("")}</span></span><span class="qty"><button aria-label="Fewer ${esc(x.n)}" data-a="-" data-i="${i}">−</button><b>${x.q}</b><button aria-label="More ${esc(x.n)}" data-a="+" data-i="${i}">+</button></span><b>${Math.round(x.k*x.q)}</b></div>`).join("");
+$("list").innerHTML=D.log.map((x,i)=>`<div class="item"><span>${esc(x.n)}<br><span class="small" style="color:var(--mut)">${Math.round(x.k)} kcal per serving${x.measure?" · "+portionNumber.format(x.q*x.measure.amount)+" "+esc(x.measure.unit):""}${x.butterPerServing?" · "+butterFormat.format(x.butterPerServing*x.q)+" g added butter":""}</span><span class="food-item-macros">${foodMacros.map(([label,key])=>`<span>${label} ${foodGrams.format(x[key]*x.q)} g</span>`).join("")}</span></span><span class="qty"><button aria-label="Fewer ${esc(x.n)}" data-a="-" data-i="${i}">−</button><b>${portionNumber.format(x.q)}</b><button aria-label="More ${esc(x.n)}" data-a="+" data-i="${i}">+</button></span><b>${Math.round(x.k*x.q)}</b></div>`).join("");
 $("none").hidden=D.log.length>0;
 const t=tot(),d=cur,exb=D.burn||0,rem=d.k-t.k+exb,fr=Math.min(1,t.k/(d.k+exb));$("bn").textContent=exb?"Exercise added today: "+exb+" kcal.":"These are rough estimates, so many people only eat back about half of what they burn.";renderWk();
 arc("lr",0,fr);$("lr").style.stroke=rem<0?"var(--p)":"var(--brand)";
@@ -226,8 +242,8 @@ save();window.dispatchEvent(new Event("lp-render"))}
 const BUTTER_PER_GRAM={k:7.17,p:0.0085,c:0.0006,f:0.8111};
 const butterFormat=new Intl.NumberFormat(undefined,{maximumFractionDigits:2});
 
-function addItem(n,k,p,c,f,quantity,butterGrams=0){
-  if(!Number.isFinite(quantity)||quantity<0.01||!Number.isFinite(butterGrams)||butterGrams<0)return false;
+function addItem(n,k,p,c,f,quantity,butterGrams=0,measure=null){
+  if(!Number.isFinite(quantity)||quantity<=0||!Number.isFinite(butterGrams)||butterGrams<0)return false;
 
   const butterPerServing=butterGrams/quantity;
   const name=butterGrams?n+" + butter":n;
@@ -242,18 +258,23 @@ function addItem(n,k,p,c,f,quantity,butterGrams=0){
     toast("Enter a smaller serving or butter amount");
     return false;
   }
-  bumpFav(n,k,p,c,f);
-  if(entry)entry.q=total;
-  else D.log.push({n:name,k:calories,p:protein,c:carbs,f:fat,q:quantity,...(butterGrams?{butterPerServing}:{})});
-  toast("Added "+quantity+" × "+name+", "+Math.round(calories*quantity)+" kcal");
+  bumpFav(n,k,p,c,f,measure);
+  if(entry){
+    entry.q=total;
+    if(measure)entry.measure=measure;
+  }else D.log.push({n:name,k:calories,p:protein,c:carbs,f:fat,q:quantity,...(butterGrams?{butterPerServing}:{}),...(measure?{measure}:{})});
+  const amount=measure?portionNumber.format(quantity*measure.amount)+" "+measure.unit:portionNumber.format(quantity)+" servings";
+  toast("Added "+amount+" of "+name+", "+Math.round(calories*quantity)+" kcal");
   renderDay();
   return true;
 }
-function servingControls(name){
-  return `<div class="food-quantity"><label>Servings <input type="number" name="servings" aria-label="Servings of ${esc(name)}" min="0.01" step="any" inputmode="decimal" value="1" required></label><button class="add" type="submit" aria-label="Add ${esc(name)}">Add</button>
+function servingControls(name,measure){
+  const label=measure?"Amount":"Servings";
+  const input=`<label>${label} <input type="number" name="servings" aria-label="${label} of ${esc(name)}" min="0.01" step="any" inputmode="decimal" value="1" required></label>`;
+  return `<div class="food-quantity">${measure?`<div class="food-measure">${input}<label>Unit <select name="portion-unit" data-serving-amount="${measure.amount}" aria-label="Unit for ${esc(name)}"><option value="servings">Servings</option><option value="${measure.unit}">${measure.unit}</option></select></label></div>`:input}<button class="add" type="submit" aria-label="Add ${esc(name)}">Add</button>
     <details class="food-butter"><summary>Added butter?</summary><label>Extra butter for this entry (g) <input type="number" name="butter" disabled aria-label="Extra butter for ${esc(name)} (g)" min="0.01" step="any" inputmode="decimal"></label><small>Count only extra butter beyond what is already in the dish.</small></details></div>`;
 }
-function logFoodForm(form,n,k,p,c,f){
+function logFoodForm(form,n,k,p,c,f,measure=null,unit=form.elements["portion-unit"]?.value||"servings"){
   const butter=form.elements.butter;
   const butterGrams=butter.closest("details").open?butter.valueAsNumber:0;
   if(butter.closest("details").open&&(!Number.isFinite(butterGrams)||butterGrams<0.01)){
@@ -262,8 +283,10 @@ function logFoodForm(form,n,k,p,c,f){
     return false;
   }
   const before=tot();
-  if(!addItem(n,k,p,c,f,form.elements.servings.valueAsNumber,butterGrams))return false;
+  const quantity=toServings(form.elements.servings.valueAsNumber,unit,measure);
+  if(!addItem(n,k,p,c,f,quantity,butterGrams,measure))return false;
   form.reset();
+  if(form.elements.reference)showCustomFoodBasis(form);
   butter.closest("details").open=false;
   showFoodLogCheck(before);
   return true;
@@ -315,7 +338,7 @@ function findFoods(query,category="all"){
     (category==="all"||food.g===category)&&(!q||(food.n+" "+food.s).toLowerCase().includes(q)));
 }
 function foodList(){const r=findFoods($("fs").value,cat);
-$("flist").innerHTML=r.length?r.map(x=>{const f=x[0];return `<div class="fr"><div><b>${f.n}</b><br><span class="small" style="color:var(--mut)">${fS(f.s)} · protein ${f.p} g · carbs ${f.c} g · fat ${f.f} g</span></div><b>${f.k} kcal</b><form class="food-entry" data-food="${x[1]}">${servingControls(f.n)}</form></div>`}).join(""):'<p class="small" style="margin:12px 0">No match. Try another word, or add your own food below.</p>'}
+$("flist").innerHTML=r.length?r.map(x=>{const f=x[0];return `<div class="fr"><div><b>${f.n}</b><br><span class="small" style="color:var(--mut)">${fS(f.s)} · protein ${f.p} g · carbs ${f.c} g · fat ${f.f} g</span></div><b>${f.k} kcal</b><form class="food-entry" data-food="${x[1]}">${servingControls(f.n,servingMeasure(f.s))}</form></div>`}).join(""):'<p class="small" style="margin:12px 0">No match. Try another word, or add your own food below.</p>'}
 $("cats").innerHTML=CATS.map(c=>`<button data-c="${c[0]}" class="${c[0]==="all"?"on":""}">${c[1]}</button>`).join("");
 const categories = $("cats");
 const phoneCategory = document.createElement("label");
@@ -342,7 +365,7 @@ $("fs").addEventListener("input",foodList);
 $("flist").addEventListener("submit",e=>{
   e.preventDefault();
   const form=e.target,f=ALL[Number(form.dataset.food)];
-  logFoodForm(form,f.n+" ("+fS(f.s)+")",f.k,f.p,f.c,f.f);
+  logFoodForm(form,f.n+" ("+fS(f.s)+")",f.k,f.p,f.c,f.f,servingMeasure(f.s));
 });
 const foodSearch=document.getElementById("fs");
 if(foodSearch)foodSearch.value=(new URLSearchParams(location.search).get("q")||"").slice(0,80).trim();
@@ -375,8 +398,35 @@ $("list").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)
 $("water").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const n=+b.dataset.w;D.water=D.water===n?n-1:n;renderDay()});
 $("hab").addEventListener("change",e=>{const i=+e.target.dataset.h;D.hab=e.target.checked?D.hab.concat(i):D.hab.filter(x=>x!==i);renderDay()});
 $("tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b){tab=b.dataset.t;macroTab()}});
-$("custom-food").addEventListener("submit",e=>{e.preventDefault();const n=$("cn").value.trim(),p=+$("cp").value||0,c=+$("cc").value||0,f=+$("cf").value||0;let k=$("ck").value===""?p*4+c*4+f*9:+$("ck").value;
-if(!n||k<=0){toast("Enter a name and calories or macros");return}logFoodForm(e.target,n,k,p,c,f)});
+function showCustomFoodBasis(form){
+  const unit=form.elements.reference.value;
+  const basis=unit==="servings"?"one serving":"100 "+unit;
+  $("custom-food-basis").textContent="Enter nutrition for "+basis+".";
+  $("custom-food-amount-unit").textContent=unit==="servings"?"Servings":"Amount eaten ("+unit+")";
+  form.elements.servings.value=unit==="servings"?"1":"100";
+}
+$("custom-food").addEventListener("change",event=>{
+  if(event.target.name==="reference")showCustomFoodBasis(event.currentTarget);
+});
+document.addEventListener("change",event=>{
+  const select=event.target;
+  if(select.name!=="portion-unit")return;
+  const amount=select.form.elements.servings;
+  if(!Number.isFinite(amount.valueAsNumber))return;
+  const base=Number(select.dataset.servingAmount);
+  const converted=select.value==="servings"?amount.valueAsNumber/base:amount.valueAsNumber*base;
+  amount.value=String(Number(converted.toPrecision(12)));
+});
+$("custom-food").addEventListener("submit",event=>{
+  event.preventDefault();
+  const form=event.target;
+  const n=$("cn").value.trim(),p=+$("cp").value||0,c=+$("cc").value||0,f=+$("cf").value||0;
+  const k=$("ck").value===""?p*4+c*4+f*9:+$("ck").value;
+  if(!n||k<=0){toast("Enter a name and calories or macros");return}
+  const unit=form.elements.reference.value;
+  const measure=unit==="servings"?null:{amount:100,unit};
+  logFoodForm(form,measure?n+" (100 "+unit+")":n,k,p,c,f,measure,unit);
+});
 $("clr").addEventListener("click",()=>{D.log=[];D.burn=0;D.wk=[];renderDay();toast("Cleared today’s food")});
 $("tg").addEventListener("click",()=>{const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";sv("lp2_t",r.dataset.theme)});
 const th=ld("lp2_t");if(th)document.documentElement.dataset.theme=th;
@@ -678,7 +728,7 @@ draw();
 })();
 
 // ---- signed-in vs signed-out layer on every page ----
-function bumpFav(n,k,p,c,f){try{const F=ld("lp2_fav")||{};F[n]=F[n]||{k:k,p:p,c:c,f:f,n:0};F[n].n++;const ks=Object.keys(F).sort((x,y)=>F[y].n-F[x].n);ks.slice(30).forEach(x=>delete F[x]);sv("lp2_fav",F);localStorage.setItem("lp2_u",String(Date.now()))}catch(e){}}
+function bumpFav(n,k,p,c,f,measure=null){try{const F=ld("lp2_fav")||{};F[n]=F[n]||{k:k,p:p,c:c,f:f,n:0};if(measure)F[n].measure=measure;F[n].n++;const ks=Object.keys(F).sort((x,y)=>F[y].n-F[x].n);ks.slice(30).forEach(x=>delete F[x]);sv("lp2_fav",F);localStorage.setItem("lp2_u",String(Date.now()))}catch(e){}}
 const siteHeader=document.querySelector(".wrap > nav");
 if(siteHeader){
   const links=document.createElement("div");
@@ -713,10 +763,10 @@ $("gsu").onclick=()=>window.dispatchEvent(new CustomEvent("lp-open",{detail:"up"
 else bar.hidden=true;
 const h=main.querySelector("h1");if(h&&slug==="calculator"){if(!h.dataset.o)h.dataset.o=h.textContent;h.textContent=inn?"Your plan, "+(u.displayName||u.name||"there").split(" ")[0]:h.dataset.o}
 const fv=document.getElementById("fav");if(fv&&inn){const F=ld("lp2_fav")||{},ks=Object.keys(F).sort((x,y)=>F[y].n-F[x].n).slice(0,6);
-fv.innerHTML=ks.length?'<div class="small" style="color:var(--mut)">Your usual foods</div>'+ks.map((n,i)=>`<div class="fr"><b>${esc(n)}</b><b>${Math.round(F[n].k)} kcal</b><form class="food-entry" data-food="${i}">${servingControls(n)}</form></div>`).join(""):"";
+fv.innerHTML=ks.length?'<div class="small" style="color:var(--mut)">Your usual foods</div>'+ks.map((n,i)=>`<div class="fr"><b>${esc(n)}</b><b>${Math.round(F[n].k)} kcal</b><form class="food-entry" data-food="${i}">${servingControls(n,favoriteMeasure(n,F[n]))}</form></div>`).join(""):"";
 fv.onsubmit=e=>{
   e.preventDefault();
   const form=e.target,n=ks[Number(form.dataset.food)],x=F[n];
-  logFoodForm(form,n,x.k,x.p,x.c,x.f);
+  logFoodForm(form,n,x.k,x.p,x.c,x.f,favoriteMeasure(n,x));
 };}}
 window.addEventListener("lp-auth",LPlayer);window.addEventListener("lp-render",LPlayer);LPlayer();

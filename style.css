@@ -970,3 +970,8 @@ body[data-p="index"] #plus-panel-today .home-check-in {
 .weekly-meal ul{padding-left:18px;margin-top:8px}
 .weekly-meal li{margin-bottom:5px}
 .weekly-meal li span{display:block;font-size:.85rem;color:var(--mut)}
+
+
+.food-measure{display:flex;align-items:end;flex-wrap:wrap;gap:8px}
+.food-measure select,.food-reference select{min-height:40px;padding:5px 8px;font:inherit;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.food-reference{display:grid;gap:4px;max-width:220px;margin-top:10px}
