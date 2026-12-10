@@ -311,7 +311,7 @@ function addItem(n,k,p,c,f,quantity,butterGrams=0,measure=null){
     entry.q=total;
     if(measure)entry.measure=measure;
   }else D.log.push({n:name,k:calories,p:protein,c:carbs,f:fat,q:quantity,...(butterGrams?{butterPerServing}:{}),...(measure?{measure}:{})});
-  const amount=measure?portionNumber.format(quantity*measure.amount)+" "+measure.unit:portionNumber.format(quantity)+" servings";
+  const amount=measure?portionNumber.format(quantity*measure.amount)+" "+measure.unit:portionNumber.format(quantity)+(quantity===1?" serving":" servings");
   toast("Added "+amount+" of "+name+", "+Math.round(calories*quantity)+" kcal");
   renderDay();
   return true;
