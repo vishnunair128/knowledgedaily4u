@@ -231,6 +231,7 @@
       <h4>${meal.name}</h4><p class="small">${nutrition(meal.totals)}</p>
       <ul>${meal.items.map(({food, quarters}) => `<li>${esc(food.n)} <span>${portions.format(quarters / 4)} × ${esc(fS(food.s))}</span></li>`).join("")}</ul>
       <button type="button" class="menu weekly-swap" data-meal="${i}" aria-label="Swap ${meal.name.toLowerCase()}">Swap</button>
+      <button type="button" class="menu" data-log-meal="${i}" aria-label="Log ${meal.name.toLowerCase()} to Today">Log to Today</button>
     </section>`).join("");
   }
 
@@ -322,8 +323,39 @@
     document.getElementById("weekly-plan-heading").focus();
   });
 
+  function logWeeklyMeals(meals, description) {
+    for (const meal of meals) addMeal({items: meal.items.map(({food, quarters}) => [food, quarters / 4])});
+    renderDay();
+    toast(description + " added to today’s food log");
+  }
+
+  document.getElementById("weekly-log-day").addEventListener("click", () => {
+    const day = week[Number(dateSelect.value)];
+    if (!day || eligibility()) return;
+    logWeeklyMeals(day.meals, "Full day");
+  });
+
+  document.getElementById("weekly-copy-shopping").addEventListener("click", async () => {
+    if (!week.length || eligibility()) return;
+    const lines = shoppingItems(week).map(({food, quarters}) =>
+      food.n + " — " + portions.format(quarters / 4) + " × " + fS(food.s));
+    try {
+      await navigator.clipboard.writeText(["Lean Plate shopping and prep list", ...lines].join("\n"));
+      toast("Shopping list copied");
+    } catch {
+      toast("Clipboard unavailable. You can select the shopping list and copy it.");
+    }
+  });
+
   dateSelect.addEventListener("change", showDay);
   dayView.addEventListener("click", event => {
+    const logButton = event.target.closest("[data-log-meal]");
+    if (logButton) {
+      const day = week[Number(dateSelect.value)];
+      const meal = day?.meals[Number(logButton.dataset.logMeal)];
+      if (meal && !eligibility()) logWeeklyMeals([meal], meal.name);
+      return;
+    }
     const button=event.target.closest("[data-meal]");
     if (!button || eligibility() || !activePlan) return;
     const dayIndex=Number(dateSelect.value), mealIndex=Number(button.dataset.meal);

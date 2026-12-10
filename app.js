@@ -473,7 +473,14 @@ $("wl").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)re
 const PLANS={veg:[["Breakfast",[["Oats porridge with milk",1],["Banana",1]]],["Mid-morning",[["Roasted chana",1],["Tea with milk and sugar",1]]],["Lunch",[["Roti / chapati",2],["Dal",1],["Mixed veg curry",1],["Curd",1],["Mixed veg salad",1]]],["Evening",[["Almonds",1],["Apple",1]]],["Dinner",[["Palak paneer",1],["Roti / chapati",1],["Cucumber salad",1]]]],nv:[["Breakfast",[["Omelette",1],["Brown bread",2]]],["Lunch",[["White rice",1],["Chicken curry",1],["Mixed veg salad",1],["Curd",1]]],["Evening",[["Banana",1],["Roasted chana",1]]],["Dinner",[["Grilled chicken breast",1],["Roti / chapati",2],["Bhindi fry",1],["Cucumber salad",1]]]]};
 let diet="veg",mealItems=[];
 let mealData=[];
-function addMeal(m){m.items.forEach(([f,q])=>{const n=f.n+" ("+fS(f.s)+")",ex=D.log.find(y=>y.n===n);if(ex)ex.q+=q;else D.log.push({n:n,k:f.k,p:f.p,c:f.c,f:f.f,q:q})})}
+function addMeal(meal){
+  for(const [food,quantity] of meal.items){
+    const name=food.n+" ("+fS(food.s)+")";
+    const item=D.log.find(entry=>entry.n===name&&entry.k===food.k&&entry.p===food.p&&entry.c===food.c&&entry.f===food.f);
+    if(item)item.q=Number((item.q+quantity).toPrecision(15));
+    else D.log.push({n:name,k:food.k,p:food.p,c:food.c,f:food.f,q:quantity});
+  }
+}
 function mealPlanningAccess(){
   const trial=window.LPmealTrial;
   return Boolean(plusExp()||(trial?.uid===window.__lpUser?.uid&&trial?.expiresAt>Date.now()));
