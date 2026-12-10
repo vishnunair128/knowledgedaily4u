@@ -104,6 +104,7 @@
   if (location.hash === "#weekly-meals") panel.open = true;
   const form = document.getElementById("weekly-meal-form");
   const notice = document.getElementById("weekly-meal-notice");
+  const trialInfo = document.getElementById("meal-trial-info");
   const result = document.getElementById("weekly-meal-result");
   const dateSelect = document.getElementById("weekly-meal-date");
   const dayView = document.getElementById("weekly-meal-day");
@@ -116,23 +117,64 @@
   let week = [];
   let owner = null;
 
-  function eligibility() {
-    if (!("__lpUser" in window)) return "Checking your plan…";
-    if (!window.__lpUser) return 'Sign in to plan your week. <button type="button" class="add" data-week-signin>Sign in</button>';
-    const uid = window.__lpUser.uid;
+  let trialState = null;
+  let trialRequest = 0;
+  let trialTimer = 0;
+  let dayAccess = null;
+
+  function activePlus(uid) {
     const live = window.LPplan?.uid === uid ? window.LPplan : null;
     const cached = window.LPcachedHomePlan?.uid === uid ? window.LPcachedHomePlan : null;
-    const entitlement = live && !live.unavailable ? live
-      : [live, cached].find(plan => plan?.exp > Date.now());
-    if (!live && !cached) return "Checking your Plus access…";
-    if (live?.unavailable && !entitlement) return "Couldn’t verify Plus right now. Reopen this page to retry.";
-    if (!(entitlement?.exp > Date.now())) return 'Weekly planning is included with Plus. <a href="plus.html">See Plus plans</a>';
+    if (live && !live.unavailable) return live.exp > Date.now();
+    if (live?.exp > Date.now() || cached?.exp > Date.now()) return true;
+    return live || cached ? false : null;
+  }
+
+  function eligibility() {
+    if (!("__lpUser" in window)) return "Checking your plan…";
+    const uid = window.__lpUser?.uid;
+    if (!uid) return 'Sign in to plan your week. <button type="button" class="add" data-week-signin>Sign in</button>';
     if (S.onboarding !== "complete") return 'Complete your profile to use your current targets. <a href="setup.html">Open setup</a>';
     const height = S.ht / 100;
     if (S.age < 18 || (S.goal === "lose" && Math.min(S.wt, S.gw) / height ** 2 < 18.5)) {
       return "Ask a doctor or registered dietitian for help setting an appropriate meal plan.";
     }
-    return "";
+    const paid = activePlus(uid);
+    if (paid || (window.LPmealTrial?.uid === uid && window.LPmealTrial.expiresAt > Date.now())) return "";
+    if (paid === null || trialState === "checking") return "Checking your meal plan access…";
+    if (trialState === "error") return 'Couldn’t check your trial. <button type="button" class="add" data-trial-retry>Try again</button>';
+    if (trialState === "starting") return "Starting your meal planning trial…";
+    if (window.LPmealTrial?.uid === uid && window.LPmealTrial.expiresAt > 0) {
+      return 'Your 14-day meal planning trial has ended. <a href="plus.html">See Plus plans</a>';
+    }
+    return 'Try full-day and 7-day meal plans free for 14 days. No card or automatic renewal. <button type="button" class="add" data-trial-start>Start 14-day trial</button>';
+  }
+
+  async function syncTrial(start = false) {
+    const uid = window.__lpUser?.uid;
+    const request = ++trialRequest;
+    clearTimeout(trialTimer);
+    if (!uid) {
+      window.LPmealTrial = null;
+      trialState = null;
+      refresh();
+      return;
+    }
+    if (window.LPmealTrial?.uid !== uid) window.LPmealTrial = null;
+    trialState = start ? "starting" : "checking";
+    refresh();
+    try {
+      const trial = await (start ? window.LPmealTrialApi.start(uid) : window.LPmealTrialApi.get(uid));
+      if (request !== trialRequest || window.__lpUser?.uid !== uid) return;
+      window.LPmealTrial = trial;
+      trialState = "ready";
+    } catch {
+      if (request !== trialRequest || window.__lpUser?.uid !== uid) return;
+      trialState = "error";
+    }
+    const remaining = (window.LPmealTrial?.expiresAt || 0) - Date.now();
+    if (remaining > 0) trialTimer = setTimeout(refresh, remaining + 25);
+    refresh();
   }
 
   function progress() {
@@ -205,8 +247,20 @@
       if (activePlan) form.elements.preference.value = activePlan.preference;
       if (!activePlan) form.reset();
     }
-    notice.innerHTML = message;
+    if (notice.innerHTML !== message) notice.innerHTML = message;
     notice.hidden = !message;
+    const currentTrial = uid && window.LPmealTrial?.uid === uid ? window.LPmealTrial : null;
+    const trialActive = currentTrial?.expiresAt > Date.now() && !activePlus(uid);
+    trialInfo.hidden = !trialActive;
+    if (trialActive) {
+      const cutoff = new Intl.DateTimeFormat(undefined, {dateStyle: "medium", timeStyle: "short"}).format(currentTrial.expiresAt);
+      trialInfo.textContent = "Your free meal planning trial ends " + cutoff + ".";
+    }
+    const access = mealPlanningAccess();
+    if (dayAccess !== access) {
+      dayAccess = access;
+      renderPlan();
+    }
     form.hidden = !!message;
     result.hidden = !!message || !activePlan || form.elements.medical.value === "yes";
     if (message) return;
@@ -242,12 +296,19 @@
   dateSelect.addEventListener("change", showDay);
   notice.addEventListener("click", event => {
     if (event.target.closest("[data-week-signin]")) window.dispatchEvent(new CustomEvent("lp-open", {detail: "in"}));
+    if (event.target.closest("[data-trial-start]") && trialState === "ready") syncTrial(true);
+    if (event.target.closest("[data-trial-retry]")) syncTrial();
   });
   form.elements.medical.addEventListener("change", () => {
     const feedback = document.getElementById("weekly-meal-feedback");
     if (form.elements.medical.value !== "yes") feedback.hidden = true;
     refresh();
   });
-  for (const event of ["lp-auth", "lp-render"]) window.addEventListener(event, refresh);
-  refresh();
+  window.addEventListener("lp-auth", () => syncTrial());
+  window.addEventListener("lp-render", refresh);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && window.__lpUser && trialState !== "starting") syncTrial();
+  });
+  if (window.LPmealTrialApi) syncTrial();
+  else refresh();
 })();

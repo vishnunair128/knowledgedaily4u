@@ -1,6 +1,6 @@
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import{getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged,getAdditionalUserInfo,deleteUser}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import{getFirestore,doc,getDoc,setDoc,deleteField}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import{getFirestore,doc,getDoc,setDoc,deleteField,getDocFromServer,runTransaction,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const CFG={apiKey:"AIzaSyAFibTZCROLP67UxEnW7ytA_iO_S-WhgeQ",authDomain:"knowledgedaily4u-be8e8.firebaseapp.com",projectId:"knowledgedaily4u-be8e8",storageBucket:"knowledgedaily4u-be8e8.firebasestorage.app",messagingSenderId:"56983472658",appId:"1:56983472658:web:76df0d495c913c79e066cb"};
 const app=initializeApp(CFG),auth=getAuth(app),db=getFirestore(app);
 const LS=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
@@ -99,6 +99,26 @@ window.LPpayments = Object.freeze({
   cancel:account=>paymentRequest(account, "/subscriptions/cancel", {method:"POST"}),
 });
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&user)refreshPlan()});
+const MEAL_TRIAL_MS=14*24*60*60*1000;
+async function getMealTrial(uid,start=false){
+  const account=auth.currentUser;
+  if(!account||account.uid!==uid)throw new Error("Sign in to check your meal plan trial.");
+  const trial=doc(db,"mealPlanTrials",uid);
+  if(start){
+    await runTransaction(db,async transaction=>{
+      const existing=await transaction.get(trial);
+      if(!existing.exists())transaction.set(trial,{startedAt:serverTimestamp()});
+    });
+  }
+  const snapshot=await getDocFromServer(trial);
+  if(auth.currentUser?.uid!==uid)throw new Error("Your account changed.");
+  if(!snapshot.exists())return {uid,expiresAt:0};
+  const startedAt=snapshot.data().startedAt?.toMillis();
+  if(!Number.isFinite(startedAt))throw new Error("The trial start date is unavailable.");
+  return {uid,expiresAt:startedAt+MEAL_TRIAL_MS};
+}
+window.LPmealTrialApi={get:uid=>getMealTrial(uid),start:uid=>getMealTrial(uid,true)};
+
 function announce(){
   if (window.__lpUser?.uid !== user?.uid) window.LPplan = null;
   window.__lpUser=user;

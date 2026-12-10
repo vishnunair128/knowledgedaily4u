@@ -424,7 +424,11 @@ const PLANS={veg:[["Breakfast",[["Oats porridge with milk",1],["Banana",1]]],["M
 let diet="veg",mealItems=[];
 let mealData=[];
 function addMeal(m){m.items.forEach(([f,q])=>{const n=f.n+" ("+fS(f.s)+")",ex=D.log.find(y=>y.n===n);if(ex)ex.q+=q;else D.log.push({n:n,k:f.k,p:f.p,c:f.c,f:f.f,q:q})})}
-function renderPlan(){const P=PLANS[diet],find=n=>ALL.find(f=>f.n===n),plus=!!plusExp();
+function mealPlanningAccess(){
+  const trial=window.LPmealTrial;
+  return Boolean(plusExp()||(trial?.uid===window.__lpUser?.uid&&trial?.expiresAt>Date.now()));
+}
+function renderPlan(){const P=PLANS[diet],find=n=>ALL.find(f=>f.n===n),plus=mealPlanningAccess();
 const base=P.reduce((s,m)=>s+m[1].reduce((a,i)=>a+find(i[0]).k*i[1],0),0),sc=cur.k/base;
 mealData=P.map(m=>{const items=m[1].map(i=>[find(i[0]),Math.max(.5,Math.round(i[1]*sc*2)/2)]);return{n:m[0],items:items,k:items.reduce((s,x)=>s+x[0].k*x[1],0)}});
 const tot=mealData.reduce((s,m)=>s+m.k,0),open=D.mealOpen;
@@ -433,10 +437,10 @@ const head=`<h3 style="margin:14px 0 2px">${m.n} <span class="small" style="colo
 if(!show)return head+`<p style="margin:4px 0 8px"><button class="add" data-o="${i}" style="padding:7px 16px">${open?"\ud83d\udd12 Plus":"Show this meal"}</button></p>`;
 return head+m.items.map(x=>`<div class="fr" style="grid-template-columns:1fr auto"><span>${x[0].n} <span class="small" style="color:var(--mut)">(${fS(x[0].s)}) × ${x[1]}</span></span><b>${Math.round(x[0].k*x[1])}</b></div>`).join("")+`<p style="margin:8px 0 0"><button class="add" data-a="${i}" style="padding:7px 16px">Add ${m.n.toLowerCase()} to my log</button></p>`}).join("")
 +(plus?`<p style="margin:16px 0 0"><b>About ${Math.round(tot)} kcal</b> for the day against your target of ${cur.k}. <button class="add" id="addplan" style="margin-left:8px">Add whole day to my log</button></p>`:`<p class="small" style="color:var(--mut);margin:14px 0 0">Free plan: 1 meal a day. Plus shows your whole day of meals (about ${Math.round(tot)} kcal) and adds it to your log in one tap. <a href="plus.html">See plans</a></p>`)}
-$("mp").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const plus=!!plusExp();
-if(b.id==="addplan"){mealData.forEach(addMeal);toast("Added a full day to your log");renderDay();return}
+$("mp").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const plus=mealPlanningAccess();
+if(b.id==="addplan"&&plus){mealData.forEach(addMeal);toast("Added a full day to your log");renderDay();return}
 if(b.dataset.o!==undefined){if(!plus&&D.mealOpen){toast("Free plan: 1 meal a day. Unlock all meals with Plus.");location.href="plus.html";return}D.mealOpen=mealData[+b.dataset.o].n;renderPlan();save();return}
-if(b.dataset.a!==undefined){const m=mealData[+b.dataset.a];addMeal(m);toast("Added "+m.n.toLowerCase()+" to your log");renderDay()}});
+if(b.dataset.a!==undefined){const m=mealData[+b.dataset.a];if(!plus&&D.mealOpen!==m.n)return;addMeal(m);toast("Added "+m.n.toLowerCase()+" to your log");renderDay()}});
 $("dietseg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;diet=b.dataset.v;[...$("dietseg").children].forEach(x=>x.classList.toggle("on",x===b));renderPlan()});
 
 function renderHealth(){const h=S.ht/100,b=S.wt/(h*h),pos=Math.min(100,Math.max(0,(b-15)/20*100)),cat=b<18.5?"Underweight":b<23?"Healthy range":b<25?"Overweight":"Obese range";
