@@ -1,6 +1,6 @@
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import{getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged,getAdditionalUserInfo,deleteUser}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import{getFirestore,doc,getDoc,setDoc,deleteField,getDocFromServer,runTransaction,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import{getFirestore,collection,doc,getDoc,getDocs,setDoc,deleteField,getDocFromServer,runTransaction,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const CFG={apiKey:"AIzaSyAFibTZCROLP67UxEnW7ytA_iO_S-WhgeQ",authDomain:"knowledgedaily4u-be8e8.firebaseapp.com",projectId:"knowledgedaily4u-be8e8",storageBucket:"knowledgedaily4u-be8e8.firebasestorage.app",messagingSenderId:"56983472658",appId:"1:56983472658:web:76df0d495c913c79e066cb"};
 const app=initializeApp(CFG),auth=getAuth(app),db=getFirestore(app);
 const LS=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
@@ -164,6 +164,31 @@ if(resumeSetup&&!setupFinished(c.s)&&openSetup(account))return;
 if(ch){msg("Synced from your account. Refreshing...");setTimeout(()=>location.reload(),800)}
 else{await push();window.dispatchEvent(new Event("lp-synced"))}
 }catch(e){msg("Signed in, but syncing failed. Please check the Firestore rules.");window.dispatchEvent(new Event("lp-synced"))}}
+const bodyMeasurementFields = ["waist", "hip", "chest", "arm", "thigh"];
+window.LPbodyMeasurements = {
+  async list() {
+    const account = user;
+    if (!account) throw new Error("Sign in to view measurements.");
+    const snapshot = await getDocs(collection(db, "users", account.uid, "measurements"));
+    if (account !== user) throw new Error("Your account changed.");
+    return snapshot.docs.map(entry => ({...entry.data(), day: entry.id}));
+  },
+  async save(day, field, centimeters) {
+    const account = user;
+    if (!account) throw new Error("Sign in to save measurements.");
+    const date = new Date(day + "T12:00:00");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(date.getTime()) ||
+        date.toLocaleDateString("en-CA") !== day || day > new Date().toLocaleDateString("en-CA") ||
+        !bodyMeasurementFields.includes(field) ||
+        (centimeters !== null && (!Number.isFinite(centimeters) || centimeters <= 0 || centimeters > 500))) {
+      throw new Error("Enter a valid date and measurement up to 500 cm (about 197 inches).");
+    }
+    await setDoc(doc(db, "users", account.uid, "measurements", day), {
+      [field]: centimeters === null ? deleteField() : centimeters,
+    }, {merge: true});
+    if (account !== user) throw new Error("Your account changed.");
+  },
+};
 window.LPmanualSteps = {
   async list() {
     const account = user;

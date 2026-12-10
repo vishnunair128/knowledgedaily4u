@@ -14,6 +14,23 @@
 <div class="eq" data-tabs data-start="1"><div class="card" id="wtc" data-tab="Weight"><h3>Weight tracker</h3><svg id="wc" viewBox="0 0 300 120" style="width:100%"></svg><p class="small" id="wsum" style="color:var(--mut)"></p><p class="small" id="weight-trend"></p>
 <p style="margin:0;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="number" id="wi" step="0.1" inputmode="decimal" aria-label="Today’s weight" style="width:110px"><select id="wu" aria-label="Weight unit" style="width:auto;padding:9px 8px"><option value="kg">kg</option><option value="lb">lb</option></select><button class="add" id="wadd">Log weight</button><button id="wun" style="all:unset;cursor:pointer;color:var(--mut)">Undo last</button></p></div>
 <div class="card" data-tab="Health check"><h3>Health check</h3><div id="hc"></div></div><div class="card" data-tab="Habits"><h3>Today’s habits</h3><p class="small" style="color:var(--mut)">Small things done daily beat big things done rarely. Tick them off.</p><div class="habits" id="hab"></div><p class="small" id="hn" style="color:var(--mut)"></p></div></div></section>
+
+<details class="card steps-card" id="body-measurements">
+<summary>Body measurements</summary>
+<p class="small" id="body-measurement-note">Sign in to save your measurements.</p>
+<form id="body-measurement-form" hidden>
+<div class="food-quantity"><label>Date <input type="date" name="day" required></label>
+<label>Measurement <select name="measurement">
+<option value="waist">Waist</option><option value="hip">Hips</option><option value="chest">Chest</option>
+<option value="arm">Upper arm</option><option value="thigh">Thigh</option>
+</select></label></div>
+<div class="food-quantity"><label>Amount <input type="number" name="amount" inputmode="decimal" min="0.01" step="any" required></label>
+<label>Unit <select name="unit"><option value="cm">cm</option><option value="in">inches</option></select></label></div>
+<p><button type="submit" class="add">Save measurement</button></p>
+</form>
+<p class="small" id="body-measurement-status" role="status"></p>
+<ul id="body-measurement-list"></ul>
+</details>
 <section class="card steps-card" id="steps" aria-labelledby="steps-heading">
 <h2 id="steps-heading">Steps</h2>
 <div id="health-connect-steps" class="step-connection" hidden>
@@ -34,4 +51,4 @@
 <button type="button" class="menu" id="manual-step-more" aria-controls="manual-step-history" hidden>Show older entries</button>
 </section>
 </main>
-<footer><p class="fl"><a href="privacy-policy.html">Privacy Policy</a><a href="terms-and-conditions.html">Terms and Conditions</a><a href="cancellation-and-refund.html">Cancellation and Refund</a><a href="shipping-and-exchange.html">Shipping and Exchange</a><a href="contact-us.html">Contact Us</a><a href="suggestions.html">Suggestions</a><a href="https://www.instagram.com/leanplateapp/" target="_blank" rel="noopener noreferrer">Instagram @leanplateapp</a></p><p class="small">General information and estimates, not medical advice. Please talk to a doctor or registered dietitian before changing how you eat, especially if you are pregnant, under 18 or have a health condition.</p><p class="small">© Knowledge Daily · knowledgedaily4u.online</p></footer></div><div id="toast" role="status"></div><script src="app.js?v=weight-trend"></script><script src="extras.js?v=20da5ec"></script><script src="steps.js?v=step-history"></script><script type="module" src="firebase-sync.js?v=setup-flow"></script></body></html>
+<footer><p class="fl"><a href="privacy-policy.html">Privacy Policy</a><a href="terms-and-conditions.html">Terms and Conditions</a><a href="cancellation-and-refund.html">Cancellation and Refund</a><a href="shipping-and-exchange.html">Shipping and Exchange</a><a href="contact-us.html">Contact Us</a><a href="suggestions.html">Suggestions</a><a href="https://www.instagram.com/leanplateapp/" target="_blank" rel="noopener noreferrer">Instagram @leanplateapp</a></p><p class="small">General information and estimates, not medical advice. Please talk to a doctor or registered dietitian before changing how you eat, especially if you are pregnant, under 18 or have a health condition.</p><p class="small">© Knowledge Daily · knowledgedaily4u.online</p></footer></div><div id="toast" role="status"></div><script src="app.js?v=weight-trend"></script><script src="extras.js?v=20da5ec"></script><script src="steps.js?v=step-history"></script><script type="module" src="firebase-sync.js?v=measurements"></script><script src="body-measurements.js?v=1"></script></body></html>
