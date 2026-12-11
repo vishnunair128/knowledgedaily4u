@@ -1,19 +1,34 @@
 (() => {
   const page = document.body.dataset.p;
   const desktop = window.matchMedia("(min-width: 1000px)");
+  const sharedOnSmallScreens = page === "index" || page === "food";
   const menu = document.getElementById("menud");
   const menuGroups = menu.querySelector(".mg");
   const headerActions = document.querySelector(".wrap > nav .navr");
   const main = document.getElementById("top");
   const originalMenu = [...menuGroups.children];
   const menuTitle = menu.querySelector(".mh span");
-  menuTitle.id = "website-menu-title";
-  menu.setAttribute("aria-labelledby", menuTitle.id);
+  const originalTitleId = menuTitle.getAttribute("id");
+  const originalMenuLabel = menu.getAttribute("aria-labelledby");
+
+  function updateMenuLabel(shared) {
+    if (shared) {
+      menuTitle.id = "website-menu-title";
+      menu.setAttribute("aria-labelledby", menuTitle.id);
+    } else {
+      if (originalTitleId === null) menuTitle.removeAttribute("id");
+      else menuTitle.id = originalTitleId;
+      if (originalMenuLabel === null) menu.removeAttribute("aria-labelledby");
+      else menu.setAttribute("aria-labelledby", originalMenuLabel);
+    }
+  }
+
+  if (sharedOnSmallScreens) updateMenuLabel(true);
 
   const sections = [
     ["Track", [
-      ["Overview", "index.html", "index"],
-      ["Food log", "food.html", "food"],
+      ["Overview", "index.html"],
+      ["Food log", "food.html"],
       ["Daily check-in", "check-in"],
       ["Workouts", "move.html"],
       ["Steps", "progress.html#steps"],
@@ -24,7 +39,7 @@
     ]],
     ["Plan", [
       ["Calorie calculator", "calculator.html"],
-      ["Meal plans", "meals.html", "meals"],
+      ["Meal plans", "meals.html"],
       ["Lean Plate Plus", "plus.html"],
     ]],
     ["Learn", [
@@ -42,6 +57,12 @@
       ["Instagram", "https://www.instagram.com/leanplateapp/"],
     ]],
   ];
+  const policies = ["Policies", [
+    ["Privacy policy", "privacy-policy.html"],
+    ["Terms and conditions", "terms-and-conditions.html"],
+    ["Cancellation and refund", "cancellation-and-refund.html"],
+    ["Shipping and exchange", "shipping-and-exchange.html"],
+  ]];
   const actions = {
     "check-in": () => window.LPcheckin(),
     theme: () => document.getElementById("tg").click(),
@@ -49,12 +70,13 @@
   };
 
   function sectionElements(fromMenu = false) {
-    return sections.map(([title, destinations]) => {
+    const visibleSections = desktop.matches ? [...sections, policies] : sections;
+    return visibleSections.map(([title, destinations]) => {
       const group = document.createElement("div");
       const heading = document.createElement("h2");
       heading.textContent = title;
       group.append(heading);
-      for (const [label, destination, currentPage] of destinations) {
+      for (const [label, destination] of destinations) {
         const action = actions[destination];
         const control = document.createElement(action ? "button" : "a");
         control.textContent = label;
@@ -70,7 +92,6 @@
             control.target = "_blank";
             control.rel = "noopener noreferrer";
           }
-          if (page === currentPage) control.setAttribute("aria-current", "page");
         }
         group.append(control);
       }
@@ -91,7 +112,6 @@
   const navigation = document.createElement("nav");
   navigation.setAttribute("aria-label", "Lean Plate");
   navigation.tabIndex = 0;
-  navigation.append(...sectionElements());
   const scrollHint = document.createElement("p");
   scrollHint.className = "website-sidebar-hint";
   scrollHint.id = "website-sidebar-hint";
@@ -100,19 +120,47 @@
   sidebar.append(navigation, scrollHint);
   main.before(sidebar);
 
+  function updateCurrentPage() {
+    const hash = page === "progress" && ["#steps", "#body-measurements"].includes(location.hash)
+      ? location.hash
+      : "";
+    const destination = page + ".html" + hash;
+    for (const root of [navigation, menuGroups]) {
+      for (const link of root.querySelectorAll("a")) {
+        if (link.getAttribute("href") === destination) {
+          link.setAttribute("aria-current", hash ? "location" : "page");
+        } else {
+          link.removeAttribute("aria-current");
+        }
+      }
+    }
+  }
+
   let active = false;
+  let wasDesktop = desktop.matches;
+
   function update() {
+    const wide = desktop.matches;
     const next = !!window.__lpUser && document.documentElement.dataset.shell !== "app" &&
-      (page !== "meals" || desktop.matches);
-    if (active === next) return;
+      (sharedOnSmallScreens || wide);
+    if (active === next && (!next || wasDesktop === wide)) return;
     active = next;
+    wasDesktop = wide;
     document.body.classList.toggle("website-member", active);
     account.hidden = sidebar.hidden = !active;
+    const restoreMenuFocus = menu.open && menuGroups.contains(document.activeElement);
+    updateMenuLabel(sharedOnSmallScreens || active);
+    if (active) navigation.replaceChildren(...sectionElements());
     menuGroups.replaceChildren(...(active ? sectionElements(true) : originalMenu));
+    if (restoreMenuFocus) menu.querySelector("[data-close]").focus();
+    if (active) updateCurrentPage();
   }
 
   window.addEventListener("lp-auth", update);
   window.addEventListener("lp-shell-changed", update);
-  if (page === "meals") desktop.addEventListener("change", update);
+  window.addEventListener("hashchange", () => {
+    if (active) updateCurrentPage();
+  });
+  desktop.addEventListener("change", update);
   update();
 })();

@@ -50,7 +50,7 @@
   background: var(--bg);
 }
 
-.website-member :is(.website-sidebar, #menud .mg) a[aria-current="page"] {
+.website-member :is(.website-sidebar, #menud .mg) a[aria-current] {
   background: var(--brand);
   color: var(--bt);
 }
@@ -310,5 +310,26 @@ body[data-p="index"] .home-cover .lead {
 
   body.website-member .food-log-add {
     grid-template-columns: minmax(0, 1fr) clamp(340px, 25vw, 560px);
+  }
+}
+
+@media (min-width: 1000px) {
+  body.website-member:not(:is([data-p="index"], [data-p="food"], [data-p="meals"])) .wrap > main {
+    padding-top: 0;
+  }
+
+  body.website-member:not(:is([data-p="index"], [data-p="food"], [data-p="meals"])) .wrap > main h1 {
+    max-width: 24ch;
+    font-size: clamp(1.9rem, 3vw, 3rem);
+  }
+
+  body.website-member .wrap > main .lead {
+    max-width: 75ch;
+  }
+
+  body.website-member:is([data-p="guide"], [data-p="faq"], [data-p="myths"], [data-p="macros"],
+      [data-p="privacy-policy"], [data-p="terms-and-conditions"], [data-p="cancellation-and-refund"],
+      [data-p="shipping-and-exchange"], [data-p="contact-us"], [data-p="suggestions"]) .wrap > main {
+    max-width: 1150px;
   }
 }
