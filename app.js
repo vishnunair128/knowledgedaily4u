@@ -579,10 +579,16 @@ function renderPlan(){const P=PLANS[diet],find=n=>ALL.find(f=>f.n===n),plus=meal
 const base=P.reduce((s,m)=>s+m[1].reduce((a,i)=>a+find(i[0]).k*i[1],0),0),sc=cur.k/base;
 mealData=P.map(m=>{const items=m[1].map(i=>[find(i[0]),Math.max(.5,Math.round(i[1]*sc*2)/2)]);return{n:m[0],items:items,k:items.reduce((s,x)=>s+x[0].k*x[1],0)}});
 const tot=mealData.reduce((s,m)=>s+m.k,0),open=D.mealOpen;
-$("mp").innerHTML=mealData.map((m,i)=>{const show=plus||open===m.n;
+const cards=mealData.map((m,i)=>{
+const show=plus||open===m.n;
 const head=`<h3 style="margin:14px 0 2px">${m.n} <span class="small" style="color:var(--mut);font-weight:500">${Math.round(m.k)} kcal</span></h3>`;
-if(!show)return head+`<p style="margin:4px 0 8px"><button class="add" data-o="${i}" style="padding:7px 16px">${open?"\ud83d\udd12 Plus":"Show this meal"}</button></p>`;
-return head+m.items.map(x=>`<div class="fr" style="grid-template-columns:1fr auto"><span>${x[0].n} <span class="small" style="color:var(--mut)">(${fS(x[0].s)}) × ${x[1]}</span></span><b>${Math.round(x[0].k*x[1])}</b></div>`).join("")+`<p style="margin:8px 0 0"><button class="add" data-a="${i}" style="padding:7px 16px">Add ${m.n.toLowerCase()} to my log</button></p>`}).join("")
+const items=show?m.items.map(x=>`<div class="fr" style="grid-template-columns:1fr auto"><span>${x[0].n} <span class="small" style="color:var(--mut)">(${fS(x[0].s)}) × ${x[1]}</span></span><b>${Math.round(x[0].k*x[1])}</b></div>`).join(""):"";
+const action=show
+  ? `<p style="margin:8px 0 0"><button class="add" data-a="${i}" style="padding:7px 16px">Add ${m.n.toLowerCase()} to my log</button></p>`
+  : `<p style="margin:4px 0 8px"><button class="add" data-o="${i}" style="padding:7px 16px">${open?"🔒 Plus":"Show this meal"}</button></p>`;
+return `<div class="meal-plan-item">${head}${items}${action}</div>`;
+}).join("");
+$("mp").innerHTML=`<div class="meal-plan-items">${cards}</div>`
 +(plus?`<p style="margin:16px 0 0"><b>About ${Math.round(tot)} kcal</b> for the day against your target of ${cur.k}. <button class="add" id="addplan" style="margin-left:8px">Add whole day to my log</button></p>`:`<p class="small" style="color:var(--mut);margin:14px 0 0">Free plan: 1 meal a day. Plus shows your whole day of meals (about ${Math.round(tot)} kcal) and adds it to your log in one tap. <a href="plus.html">See plans</a></p>`)}
 $("mp").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const plus=mealPlanningAccess();
 if(b.id==="addplan"&&plus){mealData.forEach(addMeal);toast("Added a full day to your log");renderDay();return}
@@ -867,16 +873,7 @@ function draw(){
     }
     return;
   }
-  const dashboard=`<div class="dashboard-workspace"><nav class="dashboard-rail" aria-label="Desktop dashboard navigation">
-      <a href="index.html" aria-current="page">Overview</a>
-      <a href="food.html">Food log</a>
-      ${shortcut("Meal plans","meals.html","meals")}
-      ${shortcut("Workouts","move.html","move")}
-      <a href="progress.html#steps">Steps</a>
-      <a href="progress.html#body-measurements">Measurements</a>
-      <a href="performance.html">Performance</a>
-      <a href="account.html">My account</a>
-    </nav><div class="dashboard-content"><div class="dashboard-heading">
+  const dashboard=`<div class="dashboard-heading">
     <div><p class="dashboard-date">${esc(dateLabel)}</p><h1>${name?`Welcome, ${esc(name)}`:"Your dashboard"}</h1></div>
     <button type="button" class="menu dashboard-check-in" data-ci>Daily check-in</button>
   </div>
@@ -905,7 +902,7 @@ function draw(){
       <dl class="dashboard-tallies"><div><dt>Water today</dt><dd>${number.format(D.water||0)}<span> / 8 glasses</span></dd></div>
         <div><dt>Workouts today</dt><dd>${(D.wk||[]).length}</dd></div></dl>
     </section>
-  </div></div></div>`;
+  </div>`;
   if(dashboard!==lastDashboard){
     hero.innerHTML=dashboard;
     lastDashboard=dashboard;

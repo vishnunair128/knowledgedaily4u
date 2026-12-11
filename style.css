@@ -992,6 +992,7 @@ body[data-p="index"] #plus-panel-today .home-check-in {
 :is(#recipe-ingredients, #saved-meal-form) fieldset { min-inline-size: 0; margin: .7rem 0; }
 :is(#recipe-form, #recipe-list, #saved-meal-form, #body-measurement-form, #custom-food)
   :is(input:not([type=checkbox]), select) { box-sizing: border-box; max-inline-size: 100%; }
+#custom-food .cust > label { display: grid; align-content: end; gap: .25rem; min-inline-size: 0; }
 #recipe-list > div { margin-block: 1rem; }
 #recipe-list > div > details { margin: .4rem 0 1rem; }
 #saved-meal-list > article { margin-block: .7rem; }

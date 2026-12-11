@@ -1,0 +1,314 @@
+.website-account[hidden],
+.website-sidebar {
+  display: none;
+}
+
+/* The account stays in reach while the website menu handles utilities. */
+.website-member :is(.nav-shortcuts, .navr .auth-actions, .navr #tg, .phone-menu-actions) {
+  display: none;
+}
+
+.website-member .wrap > nav .website-account {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 13px;
+  color: var(--bt);
+  font-size: .9rem;
+  font-weight: 700;
+}
+
+.website-member :is(.website-sidebar, #menud .mg) h2 {
+  margin: 0 0 3px;
+  color: var(--mut);
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+
+.website-member :is(.website-sidebar, #menud .mg) :is(a, button) {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--ink);
+  background: transparent;
+  text-align: start;
+  text-decoration: none;
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.website-member :is(.website-sidebar, #menud .mg) :is(a, button):hover {
+  background: var(--bg);
+}
+
+.website-member :is(.website-sidebar, #menud .mg) a[aria-current="page"] {
+  background: var(--brand);
+  color: var(--bt);
+}
+
+.website-member #menud {
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+}
+
+.website-member #menud .mg {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 12px;
+}
+
+body[data-p="index"] .hero1:has(.home-cover) {
+  width: calc(100% - 2 * var(--home-gutter));
+  max-width: 1360px;
+  margin-inline: auto;
+  padding-block: clamp(18px, 3vw, 36px) clamp(16px, 2vw, 26px);
+}
+
+body[data-p="index"] .home-cover {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  justify-items: stretch;
+  gap: clamp(14px, 4vw, 60px);
+  min-height: 0;
+  color: var(--ink);
+  background: transparent;
+}
+
+body[data-p="index"] .home-cover::before {
+  display: none;
+}
+
+body[data-p="index"] .home-cover-photo {
+  position: static;
+  grid-column: 2;
+  grid-row: 1;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 16px;
+}
+
+body[data-p="index"] .home-cover .home-copy {
+  grid-column: 1;
+  grid-row: 1;
+  padding: 0;
+  text-align: start;
+}
+
+body[data-p="index"] .hero1 .home-cover h1 {
+  max-width: 18ch;
+  margin: 0 0 12px;
+  color: var(--ink);
+  font-size: clamp(1.95rem, 4.7vw, 4rem);
+  line-height: 1.04;
+  text-wrap: pretty;
+}
+
+body[data-p="index"] .home-cover .lead {
+  max-width: 45ch;
+  margin: 0 0 15px;
+  color: var(--mut);
+  text-wrap: pretty;
+}
+
+.home-cover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+}
+
+.home-cover .home-cover-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+}
+
+.home-cover .home-cover-actions a:focus-visible {
+  outline-color: var(--brand);
+}
+
+@media (max-width: 680px) {
+  body[data-p="index"] .home-cover {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  body[data-p="index"] .home-cover-photo {
+    grid-column: 1;
+    grid-row: 2;
+    max-height: 126px;
+  }
+}
+
+@media (min-width: 850px) {
+  html:not([data-shell="app"]) body[data-p="index"]:not(.website-member) .wrap > nav {
+    max-width: 1360px;
+  }
+
+  html:not([data-shell="app"]) body[data-p="index"]:not(.website-member) .wrap > nav .nav-shortcuts {
+    display: flex;
+  }
+}
+
+@media (min-width: 1000px) {
+  body.website-member .wrap {
+    display: grid;
+    grid-template-columns: clamp(166px, 16vw, 214px) minmax(0, 1fr);
+    column-gap: clamp(18px, 2.2vw, 32px);
+    row-gap: 20px;
+    max-width: 1600px;
+    margin-inline: 0 auto;
+    padding-inline: clamp(30px, 3vw, 54px);
+  }
+
+  body.website-member[data-p] .wrap > :is(nav, footer) {
+    grid-column: 1 / -1;
+    width: 100%;
+    max-width: none;
+    margin-inline: 0;
+  }
+
+  body.website-member .wrap > main {
+    grid-column: 2;
+    grid-row: 2;
+    min-width: 0;
+  }
+
+  body.website-member .wrap > #lpbar {
+    display: none;
+  }
+
+  body.website-member .wrap > .food-log {
+    padding-top: 0;
+  }
+
+  body.website-member .website-sidebar:not([hidden]) {
+    display: block;
+    position: sticky;
+    top: 14px;
+    grid-column: 1;
+    grid-row: 2;
+    align-self: start;
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    background: var(--surf);
+  }
+
+  .website-sidebar > nav {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 12px;
+    max-height: min(520px, calc(100svh - 68px));
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    padding: 10px;
+    border-radius: 13px 13px 0 0;
+    scroll-padding-block: 9px;
+  }
+
+  .website-sidebar > nav > div {
+    display: block;
+  }
+
+  .website-sidebar-hint {
+    margin: 0;
+    padding: 6px 10px;
+    border-top: 1px solid var(--line);
+    color: var(--mut);
+    font-size: .75rem;
+  }
+
+  body.website-member[data-p="index"] :is(.signed-in-dashboard, #home-plus, #home-loading) {
+    width: 100%;
+    max-width: none;
+    margin-inline: 0;
+  }
+
+  body.website-member[data-p="index"] .hero1.signed-in-dashboard {
+    padding-top: 6px;
+  }
+}
+
+#mp :is(.meal-plan-items, .meal-plan-item) {
+  display: contents;
+}
+
+@media (min-width: 1000px) {
+  body.website-member[data-p="meals"] .wrap > main {
+    padding-top: 0;
+  }
+
+  .website-member #meals {
+    display: grid;
+    grid-template-columns: minmax(250px, clamp(250px, 25vw, 480px)) minmax(0, 1fr);
+    align-items: start;
+    gap: 16px 20px;
+  }
+
+  .website-member #meals > :is(h1, .lead, #dietseg) {
+    grid-column: 1 / -1;
+    margin-block: 0;
+  }
+
+  .website-member #meals > h1 {
+    font-size: clamp(2rem, 3vw, 3rem);
+  }
+
+  .website-member #meals > .lead {
+    max-width: 75ch;
+  }
+
+  .website-member #meals > :is(.weekly-meals, #mp) {
+    min-width: 0;
+    margin-block: 0;
+  }
+
+  .website-member #meals > #mp {
+    padding: clamp(12px, 1.4vw, 22px);
+  }
+
+  .website-member #mp .meal-plan-items {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+    align-items: start;
+    gap: 12px;
+  }
+
+  .website-member #mp .meal-plan-item {
+    display: block;
+    min-width: 0;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg);
+  }
+
+  .website-member #meals > #mp .fr {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (min-width: 1700px) {
+  body.website-member .wrap {
+    max-width: 2800px;
+  }
+
+  .website-sidebar > nav {
+    max-height: min(720px, calc(100svh - 68px));
+  }
+
+  body.website-member .food-log-add {
+    grid-template-columns: minmax(0, 1fr) clamp(340px, 25vw, 560px);
+  }
+}
