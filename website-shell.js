@@ -138,6 +138,26 @@
 
   let active = false;
   let wasDesktop = desktop.matches;
+  const sidebarScrollKey = "leanplate.desktopSidebarScroll";
+
+  function saveSidebarScroll() {
+    if (!active || !desktop.matches) return;
+    try {
+      sessionStorage.setItem(sidebarScrollKey, String(navigation.scrollTop));
+    } catch {
+      // The sidebar still works when browser storage is unavailable.
+    }
+  }
+
+  function restoreSidebarScroll() {
+    if (!active || !desktop.matches) return;
+    try {
+      const position = Number(sessionStorage.getItem(sidebarScrollKey));
+      if (Number.isFinite(position) && position >= 0) navigation.scrollTop = position;
+    } catch {
+      // Keep the current scroll position when browser storage is unavailable.
+    }
+  }
 
   function update() {
     const wide = desktop.matches;
@@ -153,9 +173,17 @@
     if (active) navigation.replaceChildren(...sectionElements());
     menuGroups.replaceChildren(...(active ? sectionElements(true) : originalMenu));
     if (restoreMenuFocus) menu.querySelector("[data-close]").focus();
-    if (active) updateCurrentPage();
+    if (active) {
+      updateCurrentPage();
+      restoreSidebarScroll();
+    }
   }
 
+  navigation.addEventListener("scroll", saveSidebarScroll, { passive: true });
+  window.addEventListener("pagehide", saveSidebarScroll);
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) restoreSidebarScroll();
+  });
   window.addEventListener("lp-auth", update);
   window.addEventListener("lp-shell-changed", update);
   window.addEventListener("hashchange", () => {

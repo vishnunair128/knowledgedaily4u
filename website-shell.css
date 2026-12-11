@@ -165,8 +165,8 @@ body[data-p="index"] .home-cover .lead {
     grid-template-columns: clamp(166px, 16vw, 214px) minmax(0, 1fr);
     column-gap: clamp(18px, 2.2vw, 32px);
     row-gap: 20px;
-    max-width: 1600px;
-    margin-inline: 0 auto;
+    max-width: 1920px;
+    margin-inline: auto;
     padding-inline: clamp(30px, 3vw, 54px);
   }
 
@@ -249,32 +249,32 @@ body[data-p="index"] .home-cover .lead {
     padding-top: 0;
   }
 
-  .website-member #meals {
+  .website-member[data-p="meals"] #meals {
     display: grid;
     grid-template-columns: minmax(250px, clamp(250px, 25vw, 480px)) minmax(0, 1fr);
     align-items: start;
     gap: 16px 20px;
   }
 
-  .website-member #meals > :is(h1, .lead, #dietseg) {
+  .website-member[data-p="meals"] #meals > :is(h1, .lead, #dietseg) {
     grid-column: 1 / -1;
     margin-block: 0;
   }
 
-  .website-member #meals > h1 {
+  .website-member[data-p="meals"] #meals > h1 {
     font-size: clamp(2rem, 3vw, 3rem);
   }
 
-  .website-member #meals > .lead {
+  .website-member[data-p="meals"] #meals > .lead {
     max-width: 75ch;
   }
 
-  .website-member #meals > :is(.weekly-meals, #mp) {
+  .website-member[data-p="meals"] #meals > :is(.weekly-meals, #mp) {
     min-width: 0;
     margin-block: 0;
   }
 
-  .website-member #meals > #mp {
+  .website-member[data-p="meals"] #meals > #mp {
     padding: clamp(12px, 1.4vw, 22px);
   }
 
@@ -294,22 +294,18 @@ body[data-p="index"] .home-cover .lead {
     background: var(--bg);
   }
 
-  .website-member #meals > #mp .fr {
+  .website-member[data-p="meals"] #meals > #mp .fr {
     overflow-wrap: anywhere;
   }
 }
 
 @media (min-width: 1700px) {
-  body.website-member .wrap {
-    max-width: 2800px;
-  }
-
   .website-sidebar > nav {
     max-height: min(720px, calc(100svh - 68px));
   }
 
   body.website-member .food-log-add {
-    grid-template-columns: minmax(0, 1fr) clamp(340px, 25vw, 560px);
+    grid-template-columns: minmax(0, 1fr) clamp(340px, 22vw, 460px);
   }
 }
 
@@ -329,7 +325,154 @@ body[data-p="index"] .home-cover .lead {
 
   body.website-member:is([data-p="guide"], [data-p="faq"], [data-p="myths"], [data-p="macros"],
       [data-p="privacy-policy"], [data-p="terms-and-conditions"], [data-p="cancellation-and-refund"],
-      [data-p="shipping-and-exchange"], [data-p="contact-us"], [data-p="suggestions"]) .wrap > main {
+      [data-p="shipping-and-exchange"], [data-p="suggestions"]) .wrap > main {
     max-width: 1150px;
+  }
+}
+
+@media (min-width: 1700px) {
+  /* Center reading and focused task pages within the shared work area. */
+  body.website-member:is([data-p="suggestions"], [data-p="privacy-policy"],
+      [data-p="terms-and-conditions"], [data-p="cancellation-and-refund"],
+      [data-p="shipping-and-exchange"]) .wrap > main {
+    width: 100%;
+    max-width: 800px;
+    justify-self: center;
+  }
+
+  body.website-member:is([data-p="guide"], [data-p="faq"], [data-p="macros"], [data-p="myths"])
+      .wrap > main {
+    width: 100%;
+    max-width: 1150px;
+    justify-self: center;
+  }
+}
+
+/* Keep the original flow until there is room to lay out the support topics. */
+.support-content > :is(.support-intro, .support-topic) {
+  display: contents;
+}
+
+@media (min-width: 1200px) {
+  html:not([data-shell="app"]) .card.support-content {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 clamp(24px, 3vw, 48px);
+    max-width: none;
+  }
+
+  html:not([data-shell="app"]) .support-content > :is(.support-intro, .support-topic) {
+    display: block;
+  }
+
+  html:not([data-shell="app"]) .support-intro {
+    grid-column: 1 / -1;
+  }
+
+  html:not([data-shell="app"]) .support-content p {
+    max-width: 65ch;
+    overflow-wrap: anywhere;
+  }
+
+  html:not([data-shell="app"]) .support-topic {
+    padding-block: 16px;
+    border-top: 1px solid var(--line);
+  }
+
+  html:not([data-shell="app"]) .support-topic > :is(h2, p) {
+    margin-block: 0;
+  }
+
+  html:not([data-shell="app"]) .support-topic > h2 {
+    margin-block-end: 6px;
+  }
+}
+
+@media (min-width: 1440px) {
+  html:not([data-shell="app"]) :is(#fq, .myth-guide, #facts > #mf) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    column-gap: 16px;
+  }
+}
+
+@media (min-width: 1440px) {
+  html:not([data-shell="app"]) body[data-p="calculator"] .wrap > main {
+    display: grid;
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+    align-content: start;
+    align-items: start;
+    gap: 16px clamp(24px, 3vw, 48px);
+  }
+
+  html:not([data-shell="app"]) body[data-p="calculator"] main > :is(h1, .lead) {
+    grid-column: 1 / -1;
+    margin-block-end: 0;
+  }
+
+  html:not([data-shell="app"]) body[data-p="calculator"] .wizgrid {
+    max-width: 780px;
+  }
+
+  html:not([data-shell="app"]) body[data-p="calculator"] .calculator-guide {
+    padding: clamp(16px, 2vw, 28px);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surf);
+  }
+
+  html:not([data-shell="app"]) body[data-p="calculator"] .calculator-guide > h2 {
+    margin-block-start: 0;
+  }
+
+  html:not([data-shell="app"]) body[data-p="calculator"] .calculator-guide > :last-child {
+    margin-block-end: 0;
+  }
+}
+
+@media (min-width: 1800px) {
+  html:not([data-shell="app"]) .card.support-content {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1000px) {
+  html:not([data-shell="app"]) body:not(.website-member):is([data-p="calculator"], [data-p="guide"],
+      [data-p="macros"], [data-p="myths"], [data-p="faq"], [data-p="contact-us"],
+      [data-p="suggestions"], [data-p="privacy-policy"], [data-p="terms-and-conditions"],
+      [data-p="cancellation-and-refund"], [data-p="shipping-and-exchange"]) .wrap {
+    max-width: 1440px;
+  }
+
+  html:not([data-shell="app"]) body:not(.website-member):is([data-p="calculator"], [data-p="guide"],
+      [data-p="macros"], [data-p="myths"], [data-p="faq"], [data-p="contact-us"],
+      [data-p="suggestions"], [data-p="privacy-policy"], [data-p="terms-and-conditions"],
+      [data-p="cancellation-and-refund"], [data-p="shipping-and-exchange"]) .wrap > main {
+    padding-top: 20px;
+  }
+
+  html:not([data-shell="app"]) body:not(.website-member):is([data-p="contact-us"], [data-p="calculator"])
+      main h1 {
+    font-size: clamp(2rem, 3vw, 3rem);
+  }
+
+  html:not([data-shell="app"]) body:not(.website-member):is([data-p="suggestions"], [data-p="privacy-policy"],
+      [data-p="terms-and-conditions"], [data-p="cancellation-and-refund"], [data-p="shipping-and-exchange"])
+      .wrap > main {
+    max-width: 800px;
+    margin-inline: auto;
+  }
+
+  html:not([data-shell="app"]) body[data-p="guide"] .guide-layout {
+    grid-template-columns: minmax(0, clamp(170px, 18vw, 250px)) minmax(0, 1fr);
+  }
+
+  html:not([data-shell="app"]) body[data-p="guide"] .guide-article {
+    max-width: none;
+  }
+
+  html:not([data-shell="app"]) body[data-p="guide"] .guide-article ol {
+    max-width: 70ch;
   }
 }
