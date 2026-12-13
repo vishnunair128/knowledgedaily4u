@@ -4,6 +4,14 @@ const setupForm = document.getElementById("setup-form");
 const setupFields = setupForm.elements;
 const setupPanels = new Map([...setupForm.querySelectorAll("[data-step]")].map(panel => [panel.dataset.step, panel]));
 const setupMeasurements = [...setupForm.querySelectorAll("[data-measurement]")];
+const bodyPanel = setupPanels.get("body");
+const bodyInputs = [...bodyPanel.querySelectorAll("[data-body-field]")];
+const bodySavedLabels = [...bodyPanel.querySelectorAll("[data-saved-body]")];
+const bodyUnit = setupFields.bodyUnit;
+let bodyDay = "";
+let bodySaved = {};
+let bodyPreviousUnit = "cm";
+let bodyRequest = 0;
 const setupBack = document.getElementById("setup-back");
 const setupNext = document.getElementById("setup-next");
 const setupFeedback = document.getElementById("setup-feedback");
@@ -30,7 +38,7 @@ let lastHealthQuestion = healthSteps[0];
 function setupPath() {
   const questions = ["birthDate", "ht", "wt", "sex", "act", "goal"];
   if (setupFields.goal.value === "lose" || setupFields.goal.value === "gain") questions.push("gw", "pace");
-  questions.push("style", ...healthSteps);
+  questions.push("style", "body", ...healthSteps);
   return questions;
 }
 
@@ -72,6 +80,74 @@ function showMeasurementUnit(panel) {
   }
 }
 
+function bodyFactor(unit) {
+  return unit === "in" ? 2.54 : 1;
+}
+
+function updateBodyHints() {
+  const factor = bodyFactor(bodyUnit.value);
+  const format = new Intl.NumberFormat(undefined, {maximumFractionDigits: 2});
+  for (const label of bodySavedLabels) {
+    const value = bodySaved[label.dataset.savedBody];
+    label.textContent = Number.isFinite(value) ? "Saved today: " +
+      format.format(value / factor) + " " + bodyUnit.value : "";
+  }
+}
+
+function resetBodyMeasurements() {
+  bodyRequest++;
+  bodyDay = "";
+  bodySaved = {};
+  bodyPreviousUnit = bodyUnit.value;
+  for (const input of bodyInputs) input.setCustomValidity("");
+  updateBodyHints();
+}
+
+function loadBodyMeasurements() {
+  if (bodyDay) return;
+  bodyDay = new Date().toLocaleDateString("en-CA");
+  const request = ++bodyRequest;
+  window.LPbodyMeasurements?.forDay?.(bodyDay)?.then(values => {
+    if (request !== bodyRequest) return;
+    bodySaved = values;
+    updateBodyHints();
+  }).catch(() => {
+    if (request !== bodyRequest) return;
+    bodySaved = {};
+    updateBodyHints();
+  });
+}
+
+bodyUnit.addEventListener("change", () => {
+  const factor = bodyFactor(bodyPreviousUnit) / bodyFactor(bodyUnit.value);
+  for (const input of bodyInputs) {
+    if (Number.isFinite(input.valueAsNumber)) {
+      input.value = Number((input.valueAsNumber * factor).toFixed(6));
+    }
+    input.setCustomValidity("");
+  }
+  bodyPreviousUnit = bodyUnit.value;
+  updateBodyHints();
+});
+
+document.getElementById("setup-skip-body").onclick = () => {
+  for (const input of bodyInputs) {
+    input.value = "";
+    input.setCustomValidity("");
+  }
+  setupForm.requestSubmit();
+};
+
+function measurementCentimeters(input) {
+  return Number((input.valueAsNumber * bodyFactor(bodyUnit.value)).toFixed(4));
+}
+
+function bodyEntries() {
+  return Object.fromEntries(bodyInputs.filter(input => input.value !== "").map(input => [
+    input.dataset.bodyField, measurementCentimeters(input),
+  ]));
+}
+
 function setupAuth() {
   const current = window.__lpUser;
   const status = document.getElementById("setup-auth");
@@ -83,6 +159,7 @@ function setupAuth() {
     setupPause.hidden = true;
     setupAccount = null;
     setupForm.reset();
+    resetBodyMeasurements();
     const button = document.createElement("button");
     button.type = "button";
     button.className = "add";
@@ -94,6 +171,8 @@ function setupAuth() {
   if (setupAccount === current.uid) return;
   setupAccount = current.uid;
   setupForm.reset();
+  bodyUnit.value = S.units === "imperial" ? "in" : "cm";
+  resetBodyMeasurements();
   healthScreen.clear();
   for (const panel of setupMeasurements) {
     panel.querySelector("select").value = S.units === "imperial" ? "imperial" : "metric";
@@ -143,6 +222,8 @@ function showSetupQuestion(key, focus = true) {
     if (panel.hasAttribute("data-measurement")) showMeasurementUnit(panel);
     else for (const field of panel.querySelectorAll("input")) field.disabled = !active;
   }
+  bodyUnit.disabled = key !== "body";
+  if (key === "body") loadBodyMeasurements();
   healthScreen.refresh();
   if (key === "gw") {
     document.getElementById("setup-weight-heading").textContent = setupFields.goal.value === "gain"
@@ -156,7 +237,7 @@ function showSetupQuestion(key, focus = true) {
 
 function scheduleSetupPause() {
   clearTimeout(setupPauseTimer);
-  if (!setupAccount || (healthSteps.includes(setupStep) || setupStep === "health-guidance") || setupWaveAnswered || setupOfferedPause || document.hidden) return;
+  if (!setupAccount || setupStep === "body" || (healthSteps.includes(setupStep) || setupStep === "health-guidance") || setupWaveAnswered || setupOfferedPause || document.hidden) return;
   setupPauseTimer = setTimeout(() => {
     setupOfferedPause = true;
     setupPause.hidden = false;
@@ -180,6 +261,7 @@ setupBack.onclick = () => {
 };
 setupForm.addEventListener("input", event => {
   const field = event.target;
+  if (field.hasAttribute("data-body-field")) field.setCustomValidity("");
   if (field.type === "date") {
     const age = birthDateAge(field.value);
     field.setCustomValidity(field.value && !(age >= 18 && age <= 80)
@@ -267,6 +349,16 @@ setupForm.onsubmit = async event => {
       return;
     }
   }
+  if (setupStep === "body") {
+    for (const input of bodyInputs) {
+      const centimeters = measurementCentimeters(input);
+      if (input.value !== "" && !(centimeters > 0 && centimeters <= 500)) {
+        input.setCustomValidity("Enter a measurement up to 500 cm (about 197 inches).");
+        input.reportValidity();
+        return;
+      }
+    }
+  }
   const path = setupPath();
   const next = path[path.indexOf(setupStep) + 1];
   if (next) {
@@ -290,7 +382,8 @@ setupForm.onsubmit = async event => {
   Object.assign(S, profile, {onboarding: "complete"});
   cur = calc();
   save();
-  const synced = await window.LPsaveSetup?.();
+  const measurements = bodyEntries();
+  const synced = await window.LPsaveSetup?.(bodyDay, measurements);
   setupNext.disabled = setupBack.disabled = false;
   if (window.__lpUser !== account) return;
   if (synced) {
@@ -298,7 +391,9 @@ setupForm.onsubmit = async event => {
     return;
   }
   setupLater.hidden = false;
-  setupFeedback.textContent = "Saved on this device. Your account couldn’t sync right now. You can retry or open the dashboard.";
+  setupFeedback.textContent = Object.keys(measurements).length
+    ? "Your measurements haven’t synced. Retry here, or edit them later under Progress → Body measurements."
+    : "Saved on this device. Your account couldn’t sync right now. You can retry or open the dashboard.";
   setupFeedback.hidden = false;
 };
 

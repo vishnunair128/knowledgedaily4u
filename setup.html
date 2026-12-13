@@ -4,7 +4,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="style.css?v=monochrome"></head><body data-p="setup"><div class="wrap">
+<link rel="stylesheet" href="style.css?v=optional-measurements"></head><body data-p="setup"><div class="wrap">
 <nav><a class="logo" href="index.html"><img src="lean-plate-logo.jpg" width="640" height="640" alt="Lean Plate"></a><div class="navr"><button class="menu" id="menub" aria-haspopup="dialog">Menu</button><button class="icon" id="tg" aria-label="Switch light and dark mode">◐</button></div></nav>
 <dialog id="menud" class="menud"><div class="mh"><span>Menu</span><button class="icon" data-close aria-label="Close menu">×</button></div><div class="mg"><div><h3>Plan</h3><a href="calculator.html"><b>Calculator</b><span>Your calories, TDEE and macros</span></a><a href="meals.html"><b>Meals</b><span>Meal ideas for your day</span></a></div><div><h3>Track</h3><a href="food.html"><b>Food log</b><span>Search foods and log your day</span></a><a href="move.html"><b>Move</b><span>Workouts and calories burned</span></a><a href="progress.html"><b>Progress</b><span>Health check, weight and habits</span></a><a href="performance.html"><b>Performance</b><span>Your charts and streaks</span></a></div><div><h3>Learn</h3><a href="macros.html"><b>Macros</b><span>Protein, carbs and fat</span></a><a href="myths.html"><b>Myths and facts</b><span>Checked against research</span></a><a href="faq.html"><b>FAQ</b><span>Common questions</span></a></div><div><h3>More</h3><a href="index.html"><b>Home</b><span>The start page</span></a><a href="plus.html"><b>Lean Plate Plus</b><span>Plans from ₹9</span></a><a href="account.html"><b>My account</b><span>Your profile and progress</span></a><a href="suggestions.html"><b>Suggestions</b><span>Tell us what to build next</span></a><a href="https://www.instagram.com/leanplateapp/" target="_blank" rel="noopener noreferrer"><b>Instagram</b><span>@leanplateapp</span></a></div></div></dialog>
 <main id="top">
@@ -79,6 +79,21 @@
 <label class="setup-choice"><input type="radio" name="style" value="hp"> Higher protein</label>
 <label class="setup-choice"><input type="radio" name="style" value="lc"> Lower carb</label></fieldset>
 </div>
+<div class="setup-question" data-step="body" data-optional-body hidden>
+<h2 tabindex="-1">Body measurements <span class="small">(optional)</span></h2>
+<p>If you’re not sure, you can update your measurements later.</p>
+<p class="small">Add any measurements you know today. You can edit them under Progress → Body measurements.</p>
+<label class="setup-unit">Measurement unit <select name="bodyUnit"><option value="cm">Centimetres (cm)</option><option value="in">Inches</option></select></label>
+<div class="setup-body-fields">
+<label class="setup-field" for="setup-body-waist">Waist<input id="setup-body-waist" name="body-waist" data-body-field="waist" type="number" inputmode="decimal" min="0.01" step="any" aria-describedby="setup-body-saved-waist"><small id="setup-body-saved-waist" data-saved-body="waist"></small></label>
+<label class="setup-field" for="setup-body-hip">Hips<input id="setup-body-hip" name="body-hip" data-body-field="hip" type="number" inputmode="decimal" min="0.01" step="any" aria-describedby="setup-body-saved-hip"><small id="setup-body-saved-hip" data-saved-body="hip"></small></label>
+<label class="setup-field" for="setup-body-chest">Chest<input id="setup-body-chest" name="body-chest" data-body-field="chest" type="number" inputmode="decimal" min="0.01" step="any" aria-describedby="setup-body-saved-chest"><small id="setup-body-saved-chest" data-saved-body="chest"></small></label>
+<label class="setup-field" for="setup-body-arm">Upper arm<input id="setup-body-arm" name="body-arm" data-body-field="arm" type="number" inputmode="decimal" min="0.01" step="any" aria-describedby="setup-body-saved-arm"><small id="setup-body-saved-arm" data-saved-body="arm"></small></label>
+<label class="setup-field" for="setup-body-thigh">Thigh<input id="setup-body-thigh" name="body-thigh" data-body-field="thigh" type="number" inputmode="decimal" min="0.01" step="any" aria-describedby="setup-body-saved-thigh"><small id="setup-body-saved-thigh" data-saved-body="thigh"></small></label>
+</div>
+<button class="menu" id="setup-skip-body" type="button">Skip measurements</button>
+</div>
+
 <div id="setup-health" data-health-screen="onboarding" hidden></div>
 <div class="setup-question" data-step="health-guidance" hidden>
 <h2 id="setup-guidance-heading" tabindex="-1"></h2>
@@ -96,4 +111,4 @@
 <div class="action-row setup-actions"><button type="button" class="menu" id="setup-back" hidden>Back</button><button class="add" id="setup-next">Continue</button></div>
 </form>
 </div></main>
-<footer><p class="fl"><a href="privacy-policy.html">Privacy Policy</a><a href="terms-and-conditions.html">Terms and Conditions</a><a href="cancellation-and-refund.html">Cancellation and Refund</a><a href="shipping-and-exchange.html">Shipping and Exchange</a><a href="contact-us.html">Contact Us</a><a href="suggestions.html">Suggestions</a><a href="https://www.instagram.com/leanplateapp/" target="_blank" rel="noopener noreferrer">Instagram @leanplateapp</a></p><p class="small">General information and estimates, not medical advice. Please talk to a doctor or registered dietitian before changing how you eat, especially if you are pregnant, under 18 or have a health condition.</p><p class="small">© Knowledge Daily · knowledgedaily4u.online</p></footer></div><div id="toast" role="status"></div><script src="health-screen.js?v=setup-flow"></script><script src="app.js?v=website-mode"></script><script src="extras.js?v=keyboard-tabs"></script><script type="module" src="firebase-sync.js?v=facebook-attribution"></script><script defer src="setup.js?v=setup-flow"></script></body></html>
+<footer><p class="fl"><a href="privacy-policy.html">Privacy Policy</a><a href="terms-and-conditions.html">Terms and Conditions</a><a href="cancellation-and-refund.html">Cancellation and Refund</a><a href="shipping-and-exchange.html">Shipping and Exchange</a><a href="contact-us.html">Contact Us</a><a href="suggestions.html">Suggestions</a><a href="https://www.instagram.com/leanplateapp/" target="_blank" rel="noopener noreferrer">Instagram @leanplateapp</a></p><p class="small">General information and estimates, not medical advice. Please talk to a doctor or registered dietitian before changing how you eat, especially if you are pregnant, under 18 or have a health condition.</p><p class="small">© Knowledge Daily · knowledgedaily4u.online</p></footer></div><div id="toast" role="status"></div><script src="health-screen.js?v=setup-flow"></script><script src="app.js?v=website-mode"></script><script src="extras.js?v=keyboard-tabs"></script><script type="module" src="firebase-sync.js?v=optional-measurements"></script><script defer src="setup.js?v=optional-measurements"></script></body></html>

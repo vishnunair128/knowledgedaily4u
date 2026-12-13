@@ -218,3 +218,11 @@ body[data-p="index"] #home-plus .home-calorie-card:not([open]) { background: var
   }
 
 }
+
+/* Home Screen and narrow website access to the same Muscle Explorer page. */
+.home-muscle-shortcut { display: none; }
+html[data-shell="app"] .home-muscle-shortcut { display: block; margin: 12px 0; }
+@media (max-width: 999px) {
+  .home-muscle-shortcut { display: block; margin: 12px 0; }
+}
+.home-muscle-shortcut a { display: inline-flex; align-items: center; min-height: 44px; }

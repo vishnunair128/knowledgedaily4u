@@ -1,7 +1,7 @@
 import {recordCampaignSignup,resumeCampaignSignup} from "./signup-attribution.js?v=facebook-1";
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import{getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged,getAdditionalUserInfo,deleteUser}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import{getFirestore,collection,doc,getDoc,getDocs,setDoc,deleteField,getDocFromServer,runTransaction,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import{getFirestore,collection,doc,getDoc,getDocs,setDoc,deleteField,getDocFromServer,runTransaction,serverTimestamp,writeBatch}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const CFG={apiKey:"AIzaSyAFibTZCROLP67UxEnW7ytA_iO_S-WhgeQ",authDomain:"knowledgedaily4u-be8e8.firebaseapp.com",projectId:"knowledgedaily4u-be8e8",storageBucket:"knowledgedaily4u-be8e8.firebasestorage.app",messagingSenderId:"56983472658",appId:"1:56983472658:web:76df0d495c913c79e066cb"};
 const app=initializeApp(CFG),auth=getAuth(app),db=getFirestore(app);
 const LS=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
@@ -166,7 +166,24 @@ if(ch){msg("Synced from your account. Refreshing...");setTimeout(()=>location.re
 else{await push();window.dispatchEvent(new Event("lp-synced"))}
 }catch(e){msg("Signed in, but syncing failed. Please check the Firestore rules.");window.dispatchEvent(new Event("lp-synced"))}}
 const bodyMeasurementFields = ["waist", "hip", "chest", "arm", "thigh"];
+function validMeasurementDay(day) {
+  if (typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  const date = new Date(day + "T12:00:00");
+  return Number.isFinite(date.getTime()) && date.toLocaleDateString("en-CA") === day &&
+    day <= new Date().toLocaleDateString("en-CA");
+}
+function validBodyMeasurement(field, centimeters) {
+  return bodyMeasurementFields.includes(field) && Number.isFinite(centimeters) &&
+    centimeters > 0 && centimeters <= 500;
+}
 window.LPbodyMeasurements = {
+  async forDay(day) {
+    const account = user;
+    if (!account || !validMeasurementDay(day)) throw new Error("Sign in to view measurements.");
+    const snapshot = await getDoc(doc(db, "users", account.uid, "measurements", day));
+    if (account !== user) throw new Error("Your account changed.");
+    return snapshot.data() ?? {};
+  },
   async list() {
     const account = user;
     if (!account) throw new Error("Sign in to view measurements.");
@@ -177,11 +194,8 @@ window.LPbodyMeasurements = {
   async save(day, field, centimeters) {
     const account = user;
     if (!account) throw new Error("Sign in to save measurements.");
-    const date = new Date(day + "T12:00:00");
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(date.getTime()) ||
-        date.toLocaleDateString("en-CA") !== day || day > new Date().toLocaleDateString("en-CA") ||
-        !bodyMeasurementFields.includes(field) ||
-        (centimeters !== null && (!Number.isFinite(centimeters) || centimeters <= 0 || centimeters > 500))) {
+    if (!validMeasurementDay(day) || !bodyMeasurementFields.includes(field) ||
+        (centimeters !== null && !validBodyMeasurement(field, centimeters))) {
       throw new Error("Enter a valid date and measurement up to 500 cm (about 197 inches).");
     }
     await setDoc(doc(db, "users", account.uid, "measurements", day), {
@@ -210,7 +224,23 @@ window.LPmanualSteps = {
     }, {merge:true});
   },
 };
-window.LPsaveSetup=()=>{clearTimeout(timer);return push()};
+window.LPsaveSetup = async (measurementDay, measurements = {}) => {
+  clearTimeout(timer);
+  const entries = Object.entries(measurements);
+  if (!entries.length) return push();
+  const account = user;
+  if (!account || !validMeasurementDay(measurementDay) ||
+      entries.some(([field, centimeters]) => !validBodyMeasurement(field, centimeters))) return false;
+  try {
+    const batch = writeBatch(db);
+    batch.set(doc(db, "users", account.uid, "data", "main"), gather());
+    batch.set(doc(db, "users", account.uid, "measurements", measurementDay), measurements, {merge: true});
+    await batch.commit();
+    return account === user;
+  } catch {
+    return false;
+  }
+};
 async function go(m) {
   mode = m;
   try {

@@ -33,7 +33,19 @@
           if (!window.confirm("Remove this measurement?")) return;
           submit(entry.day, field, null);
         });
-        item.append(remove);
+        const edit = document.createElement("button");
+        edit.className = "menu";
+        edit.type = "button";
+        edit.textContent = "Edit";
+        edit.setAttribute("aria-label", "Edit " + label + " measurement from " + calendar.format(date));
+        edit.addEventListener("click", () => {
+          form.elements.day.value = entry.day;
+          form.elements.measurement.value = field;
+          form.elements.unit.value = "cm";
+          form.elements.amount.value = centimeters;
+          form.elements.amount.focus();
+        });
+        item.append(edit, " ", remove);
         list.append(item);
       }
     }
