@@ -1020,3 +1020,30 @@ body[data-p="index"] #plus-panel-today .home-check-in {
 .setup-body-fields input { min-width: 0; min-height: 44px; font-size: 1.1rem; padding: 8px 10px; }
 .setup-body-fields small:empty { display: none; }
 .setup-question[data-optional-body] h2 .small { font-size: 1rem; }
+
+/* LeanPlate shared visual theme */
+html:root[data-theme="light"]{
+ --bg:#fafaf6;--surf:#fff;--ink:#192e27;--mut:#50635a;--line:#d1ddd5;
+ --brand:#15573f;--bt:#fff;--pan:#143e31;--pant:#fff;--panm:#dae9df;
+ --spring:#e4efe6;--spring-ink:#143e31;--calorie-start:#e7f2ec;--calorie-end:#daeae1;
+}
+body,body :is(input,button,select,textarea,h1,h2,h3,h4,a,p,b,strong,label,.logo,.num){
+ font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif!important;
+}
+body :is(h1,h2,h3){letter-spacing:-.032em;line-height:1.16}
+body .wrap>nav{border-bottom:1px solid var(--line)}
+body .wrap>nav .logo{letter-spacing:-.04em;color:var(--brand)}
+body .wrap .card{border-radius:18px;box-shadow:none}
+body .wrap .add{background:var(--brand);color:var(--bt);border-radius:12px}
+body .wrap .add:hover{filter:brightness(1.1)}
+body :focus-visible{outline-offset:3px}
+body[data-p=index] #hero1 .home-cover{display:block;max-width:810px;margin:auto;min-height:0;background:none}
+body[data-p=index] #hero1 .home-copy{padding:clamp(16px,4vw,48px) 0;text-align:left}
+body[data-p=index] #hero1 .home-cover h1{font-size:clamp(2rem,5vw,3.4rem);font-weight:700;letter-spacing:-.045em;max-width:none;color:var(--ink)}
+body[data-p=index] #hero1 .lead{max-width:54ch;font-size:1.06rem;line-height:1.55;color:var(--mut)}
+#hero1 .home-copy .home-cover-actions{display:grid;gap:12px;margin-top:26px}
+#hero1 .home-copy .home-cover-actions a{display:flex;justify-content:space-between;align-items:center;white-space:normal;text-decoration:none;padding:18px 22px;border:1px solid var(--line);border-radius:16px;font-size:1.13rem;font-weight:600;background:var(--surf);color:var(--ink)}
+#hero1 .home-copy .home-cover-actions a:first-child{background:var(--brand);color:var(--bt)}
+#hero1 .home-copy .home-cover-actions a:after{content:"→";font-size:1.3rem}
+#hero1 .home-copy .home-cover-actions a:hover{border-color:var(--brand)}
+@media (prefers-color-scheme:light){html:root:not([data-theme]){--bg:#fafaf6;--surf:#fff;--ink:#192e27;--mut:#50635a;--line:#d1ddd5;--brand:#15573f;--bt:#fff;--pan:#143e31;--pant:#fff;--panm:#dae9df;--spring:#e4efe6;--spring-ink:#143e31}}
