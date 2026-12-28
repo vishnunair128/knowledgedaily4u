@@ -980,3 +980,80 @@ fv.onsubmit=e=>{
   logFoodForm(form,n,x.k,x.p,x.c,x.f,favoriteMeasure(n,x));
 };}}
 window.addEventListener("lp-auth",LPlayer);window.addEventListener("lp-render",LPlayer);LPlayer();
+
+// Standalone presentation only. Keep the original controls, handlers and records.
+;(() => {
+  const root = document.documentElement;
+  if (root.dataset.shell !== 'app' || !document.querySelector('.app-navigation')) return;
+  const sheet = document.createElement('style');
+  sheet.textContent = `
+html[data-shell=app] { --dock-space: calc(72px + env(safe-area-inset-bottom, 0px)); scroll-padding-block: 12px var(--dock-space); }
+html[data-shell=app] body:has(.app-navigation:not([hidden])) { padding-bottom: var(--dock-space); }
+html[data-shell=app] .app-navigation { padding-block: 5px max(6px,env(safe-area-inset-bottom)); }
+html[data-shell=app] .app-navigation a { min-height:44px; border-radius:10px; }
+html[data-shell=app] .wrap > nav { min-height:52px; padding-block:4px; }
+html[data-shell=app] .wrap > nav .logo { width:46px; height:36px; }
+html[data-shell=app] .wrap > nav .menu { min-height:44px; }
+html[data-shell=app] body #lpbar.lpbar { margin:6px 0 0; padding:7px 9px; gap:4px 10px; background:transparent; color:var(--mut); font-size:.8rem; border-radius:0; border-bottom:1px solid var(--line); }
+html[data-shell=app] #lpbar.lpbar b { font:inherit; color:var(--ink); font-weight:700; }
+html[data-shell=app] #lpbar.lpbar .meter { flex:1 1 auto; min-width:0; text-align:center; }
+html[data-shell=app] #lpbar.lpbar .meter .small { font-size:inherit; }
+html[data-shell=app] #lpbar.lpbar .meter i { display:none; }
+html[data-shell=app] #lpbar.lpbar a { color:var(--ink); }
+html[data-shell=app] body:not(.setup-active) .wrap > main { padding-top:12px; }
+html[data-shell=app] body[data-p=index] .wrap > main { padding-top:0; }
+html[data-shell=app] body[data-p=index] #hero1:has(.app-today-header) { gap:10px; padding-block:12px 0; }
+html[data-shell=app] .app-today-header .dashboard-date { margin:0; font-size:.8rem; }
+html[data-shell=app] .app-today-header h1 { font-size:1.6rem; line-height:1.15; }
+html[data-shell=app] .app-today-nutrition { padding:14px; border-radius:18px; }
+html[data-shell=app] .app-today-nutrition .dashboard-macro { border:0; background:none; box-shadow:none; padding:4px 2px; }
+html[data-shell=app] .app-today-nutrition .dashboard-macros { margin:10px 0 14px; }
+html[data-shell=app] .app-today-actions { gap:0; border-block:1px solid var(--line); }
+html[data-shell=app] .app-today-actions a { min-height:52px; padding:8px 3px; border:0; background:transparent; }
+html[data-shell=app] .app-today-links a { min-height:44px; justify-content:center; text-align:center; font-size:.81rem; padding:4px; }
+html[data-shell=app] .app-today-links span[aria-hidden] { display:none; }
+html[data-shell=app] body[data-p=index] #home-plus { padding-block:0 16px; margin-top:4px; }
+.lp-tools-toggle { display:none; }
+html[data-shell=app] #home-plus > .lp-tools-toggle { display:flex; align-items:center; justify-content:space-between; width:100%; min-height:48px; padding:10px 14px; margin:0 0 10px; border:1px solid var(--line); border-radius:12px; background:var(--surf); color:var(--ink); font:inherit; font-weight:700; }
+html[data-shell=app] #home-plus > .lp-tools-toggle[aria-expanded=false] ~ :is(.home-plus-navigation,.home-plus-panel) { display:none!important; }
+html[data-shell=app] .food-log-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 8px; flex-wrap:wrap; }
+html[data-shell=app] .food-log-heading h1 { margin:0; }
+html[data-shell=app] .food-log-heading p { margin:0; font-size:0; }
+html[data-shell=app] .food-log-heading p a { font-size:.875rem; display:inline-flex; align-items:center; min-height:44px; text-transform:capitalize; }
+html[data-shell=app] .food-log .tabbar { margin-block:0 12px; gap:4px; }
+html[data-shell=app] .food-log .tabbar button { flex:1; padding:7px 6px; min-height:44px; }
+html[data-shell=app] .food-log-catalogue > label[for=fs] { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+html[data-shell=app] .food-log #cats { margin-block:8px; }
+html[data-shell=app] .food-log #cats select { min-height:44px; }
+html[data-shell=app] .food-log #flist { padding:0; box-shadow:none; background:transparent; border:0; }
+html[data-shell=app] .food-log #flist .fr { padding-block:14px; }
+@media(max-width:700px){
+  html[data-shell=app] body:not([data-p=index]) main h1 { font-size:1.55rem; line-height:1.15; margin-block:0 6px; }
+  html[data-shell=app] body:not(.setup-active) main .lead { margin:6px 0 14px; font-size:.95rem; line-height:1.45; }
+  html[data-shell=app] main .card { padding:14px; border-radius:16px; box-shadow:none; }
+  html[data-shell=app] main .card .card { box-shadow:none; }
+  html[data-shell=app] main :is(input:not([type]),input[type=text],input[type=search],input[type=number],select,textarea) { font-size:max(1rem,16px); }
+  html[data-shell=app] main :is(h2,h3) { text-wrap:balance; }
+}
+`;
+  document.head.append(sheet);
+  const plus = document.getElementById('home-plus');
+  if (!plus || !plus.querySelector('.home-plus-navigation')) return;
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'lp-tools-toggle';
+  toggle.innerHTML = 'Plus tracking tools <span aria-hidden="true"></span>';
+  const setOpen = open => {
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.lastChild.textContent = open ? '−' : '+';
+  };
+  setOpen(Boolean(location.hash));
+  toggle.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
+  plus.prepend(toggle);
+  document.addEventListener('click', event => {
+    if (event.target.closest('[data-dashboard-tab]')) setOpen(true);
+  }, true);
+  window.addEventListener('hashchange', () => {
+    if (location.hash) setOpen(true);
+  });
+})();
