@@ -1018,8 +1018,8 @@ html[data-shell=app] #home-plus > .lp-tools-toggle { display:flex; align-items:c
 html[data-shell=app] #home-plus > .lp-tools-toggle[aria-expanded=false] ~ :is(.home-plus-navigation,.home-plus-panel) { display:none!important; }
 html[data-shell=app] .food-log-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 8px; flex-wrap:wrap; }
 html[data-shell=app] .food-log-heading h1 { margin:0; }
-html[data-shell=app] .food-log-heading p { margin:0; font-size:0; }
-html[data-shell=app] .food-log-heading p a { font-size:.875rem; display:inline-flex; align-items:center; min-height:44px; text-transform:capitalize; }
+html[data-shell=app] .food-log-heading p { margin:0; font-size:0; max-width:100%; min-width:0; width:max-content; }
+html[data-shell=app] .food-log-heading p a { font-size:.875rem; display:inline-flex; align-items:center; min-height:44px; text-transform:capitalize; max-width:100%; overflow-wrap:anywhere; }
 html[data-shell=app] .food-log .tabbar { margin-block:0 12px; gap:4px; }
 html[data-shell=app] .food-log .tabbar button { flex:1; padding:7px 6px; min-height:44px; }
 html[data-shell=app] .food-log-catalogue > label[for=fs] { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
