@@ -272,7 +272,10 @@ function openCI(){
 dlg.addEventListener("cancel",()=>sessionStorage.setItem("lp_ci_skip","1"));
 window.LPcheckin=openCI;document.addEventListener("click",e=>{if(e.target.closest("[data-ci]"))openCI()});
 const slug=document.body.dataset.p||"";
-const maybe=()=>{if(dlg.open||!LPin()||NOBAR.includes(slug)||sessionStorage.getItem("lp_ci_skip"))return;if((ld("lp2_ci")||{})[LPtoday()])return;if(!Object.keys(ld("lp2_h")||{}).length)return;openCI()};
+// An installed session can resume while a tap is in flight. Keep check-in user initiated.
+const maybe=()=>{
+  if(document.documentElement.dataset.shell === 'app' || navigator.standalone || matchMedia('(display-mode: standalone)').matches) return;
+  if(dlg.open||!LPin()||NOBAR.includes(slug)||sessionStorage.getItem("lp_ci_skip"))return;if((ld("lp2_ci")||{})[LPtoday()])return;if(!Object.keys(ld("lp2_h")||{}).length)return;openCI()};
 window.addEventListener("lp-auth",()=>{if(!window.__lpUser)return;const fresh=!sessionStorage.getItem("lp_pulled");
 if(fresh){let done=false;const run=()=>{if(done)return;done=true;setTimeout(maybe,500)};window.addEventListener("lp-synced",run,{once:true});setTimeout(run,8000)}else setTimeout(maybe,900)});
 })();
