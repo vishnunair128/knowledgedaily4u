@@ -1,3 +1,20 @@
+/* Narrow installed views: keep all controls and let longer labels wrap. */
+@media (max-width: 700px) {
+  html[data-shell=app] body:not(.setup-active) main#top > #progress {
+    margin-block-start: 0;
+    padding-block-start: 0;
+  }
+  html[data-shell=app] #progress > .lead { margin-block: 4px 10px; line-height: 1.4; }
+  html[data-shell=app] #progress > .eq[data-tabs] { margin-block-start: 0; gap: 10px; }
+  html[data-shell=app] main .tabbar { flex-wrap: wrap; gap: 6px; margin-block: 4px 10px; }
+  html[data-shell=app] main .tabbar button { min-height: 44px; white-space: normal; overflow-wrap: anywhere; }
+  html[data-shell=app] #progress .card { min-width: 0; overflow-wrap: anywhere; }
+  html[data-shell=app] #progress .card > h3:first-child { margin-block: 0 8px; }
+  html[data-shell=app] body #lpbar.lpbar { margin-block: 4px 0; padding: 6px 8px; gap: 4px 8px; flex-wrap: wrap; }
+  html[data-shell=app] body #lpbar.lpbar .meter { min-width: 0; flex: 1 1 auto; }
+  html[data-shell=app] body #lpbar.lpbar .meter i { display: none; }
+}
+
 html[data-shell="app"] {
   --app-gutter: clamp(14px, 4.5vw, 26px);
 }
